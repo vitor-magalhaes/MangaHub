@@ -83,6 +83,8 @@ npm install
 
 Depois, faz duplo clique em `MangaHub.cmd`. Na primeira vez demora mais, porque compila o backend.
 
+Para abrires a app a partir do ambiente de trabalho, corre `npm run shortcut` em `frontend`. O atalho usa a última versão compilada, por isso corre `MangaHub.cmd` sempre que atualizares o código.
+
 Para mudar a pasta do Suwayomi ou as extensões que aparecem na pesquisa, edita [`application.properties`](mangahub-backend/src/main/resources/application.properties).
 
 ### App Android
