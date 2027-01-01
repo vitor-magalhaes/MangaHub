@@ -1,0 +1,94 @@
+// Todos os pedidos passam pelo nosso backend
+async function request(path, options) {
+  const response = await fetch(path, options);
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(
+      error?.message || 'Erro ao comunicar com o backend.'
+    );
+  }
+
+  return response;
+}
+
+// Última gravação em curso; as leituras esperam por ela para virem atualizadas
+let pendingSave = Promise.resolve();
+
+async function getJson(path) {
+  await pendingSave;
+  const response = await request(path);
+  return response.json();
+}
+
+function putJson(path, body) {
+  // Uma gravação de cada vez, para chegarem ao backend pela ordem certa
+  const save = pendingSave.then(() =>
+    request(path, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      // Permite terminar o pedido mesmo que a janela seja fechada
+      keepalive: true,
+    })
+  );
+  pendingSave = save.catch(() => {});
+  return save;
+}
+
+export function searchMangas(sourceId, query, page = 1) {
+  const params = new URLSearchParams({ sourceId, query, page });
+  return getJson(`/api/manga/search?${params}`);
+}
+
+export function getSuwayomiStatus() {
+  return getJson('/api/suwayomi/status');
+}
+
+export function startSuwayomi() {
+  return request('/api/suwayomi/start', { method: 'POST' });
+}
+
+export function getSources() {
+  return getJson('/api/sources');
+}
+
+export function getLibrary() {
+  return getJson('/api/library');
+}
+
+export function getHistory(page = 1) {
+  return getJson(`/api/history?page=${page}`);
+}
+
+export function getUpdates() {
+  return getJson('/api/updates');
+}
+
+export function getUpdateStatus() {
+  return getJson('/api/updates/status');
+}
+
+export function checkForUpdates() {
+  return request('/api/updates/check', { method: 'POST' });
+}
+
+export function saveScore(mangaId, score) {
+  return putJson(`/api/manga/${mangaId}/score`, { score });
+}
+
+export function openChapter(id) {
+  return getJson(`/api/chapters/${id}`);
+}
+
+export function saveProgress(chapterId, { page, read }) {
+  return putJson(`/api/chapters/${chapterId}/progress`, { page, read });
+}
+
+export function getManga(id) {
+  return getJson(`/api/manga/${id}`);
+}
+
+export function getChapters(id) {
+  return getJson(`/api/manga/${id}/chapters`);
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MangaHub</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        height: 100vh;
+        margin: 0;
+        background: #100f0e;
+        color: #a39b8f;
+        font: 15px 'Segoe UI', sans-serif;
+      }
+      .error { display: none; max-width: 420px; text-align: center; line-height: 1.6; }
+      .error:target { display: block; }
+      body:has(:target) .loading { display: none; }
+    </style>
+  </head>
+  <body>
+    <img src="icon.png" width="72" height="72" alt="" />
+    <p class="loading">A abrir o MangaHub…</p>
+    <p class="error" id="erro">
+      Não foi possível arrancar o MangaHub. Confirma que tens o Java 21
+      instalado e que a porta 8081 está livre, e volta a abrir a app.
+    </p>
+  </body>
+</html>

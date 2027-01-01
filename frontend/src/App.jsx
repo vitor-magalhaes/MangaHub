@@ -1,170 +1,120 @@
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import ExplorePage from './ExplorePage';
+import HistoryPage from './HistoryPage';
+import LibraryPage from './LibraryPage';
+import MangaPage from './MangaPage';
+import ReaderPage from './ReaderPage';
+import UpdatesPage from './UpdatesPage';
+import SuwayomiGate from './SuwayomiGate';
+import { HistoryIcon, LibraryIcon, SearchIcon, UpdatesIcon } from './icons';
 import './App.css';
 
-// MangaFire - English
-const SOURCE_ID = '6084907896154116083';
+const MENU = [
+  { hash: '#/biblioteca', label: 'Biblioteca', Icon: LibraryIcon },
+  { hash: '#/atualizacoes', label: 'Atualizações', Icon: UpdatesIcon },
+  { hash: '#/explorar', label: 'Explorar', Icon: SearchIcon },
+  { hash: '#/historico', label: 'Histórico', Icon: HistoryIcon },
+];
 
-function App() {
-  const [query, setQuery] = useState('');
-  const [mangas, setMangas] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [hasSearched, setHasSearched] = useState(false);
+const HOME = '#/biblioteca';
 
-  async function searchMangas(event) {
-    event.preventDefault();
+// O endereço #/manga/123 abre a página do manga 123
+function getMangaId(hash) {
+  return hash.match(/^#\/manga\/(\d+)$/)?.[1] ?? null;
+}
 
-    if (!query.trim()) return;
+// O endereço #/capitulo/123 abre o leitor no capítulo 123
+function getChapterId(hash) {
+  return hash.match(/^#\/capitulo\/(\d+)$/)?.[1] ?? null;
+}
 
-    setLoading(true);
-    setError('');
-    setMangas([]);
-    setHasSearched(true);
+// "list" é a última página do menu visitada, para o botão Voltar
+function nextLocation(previous, hash) {
+  const mangaId = getMangaId(hash);
 
-    try {
-      const params = new URLSearchParams({
-        sourceId: SOURCE_ID,
-        query: query.trim(),
-        page: '1',
-      });
+  const chapterId = getChapterId(hash);
 
-      const response = await fetch(
-        `/api/suwayomi/search?${params}`
-      );
-
-      if (!response.ok) {
-        throw new Error('Erro ao comunicar com o backend.');
-      }
-
-      const result = await response.json();
-
-      if (result.errors?.length > 0) {
-        throw new Error(result.errors[0].message);
-      }
-
-      const mangaResults =
-        result.data?.fetchSourceManga?.mangas ?? [];
-
-      setMangas(mangaResults);
-    } catch (err) {
-      setError(
-        err.message || 'Ocorreu um erro durante a pesquisa.'
-      );
-    } finally {
-      setLoading(false);
-    }
+  if (mangaId || chapterId) {
+    return { mangaId, chapterId, list: previous.list };
   }
+
+  const known = MENU.some((item) => item.hash === hash);
+  return {
+    mangaId: null,
+    chapterId: null,
+    list: known ? hash : HOME,
+  };
+}
+
+function Main() {
+  const [{ mangaId, chapterId, list }, setLocation] = useState(() =>
+    nextLocation({ list: HOME }, window.location.hash)
+  );
+
+  useEffect(() => {
+    function handleHashChange() {
+      const { hash } = window.location;
+      setLocation((previous) => nextLocation(previous, hash));
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('hashchange', handleHashChange);
+
+    return () =>
+      window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const page = mangaId || chapterId ? null : list;
 
   return (
     <div className="app">
+      {chapterId && (
+        <ReaderPage key={chapterId} id={chapterId} backHref={list} />
+      )}
 
-      {/* Barra lateral */}
-      <aside className="sidebar">
-        <h1>MangaHub</h1>
+      <aside className="sidebar" hidden={Boolean(chapterId)}>
+        <h1 className="brand">
+          <img src="/favicon.svg" alt="" />
+          <span>MangaHub</span>
+        </h1>
 
-        <nav>
-          <button type="button">Biblioteca</button>
-          <button type="button">Explorar</button>
-          <button type="button">Histórico</button>
-          <button type="button">Definições</button>
+        <nav aria-label="Menu principal">
+          {MENU.map(({ hash, label, Icon }) => (
+            <a
+              key={hash}
+              href={hash}
+              title={label}
+              aria-current={page === hash ? 'page' : undefined}
+            >
+              <Icon />
+              <span>{label}</span>
+            </a>
+          ))}
         </nav>
       </aside>
 
-      {/* Conteúdo principal */}
-      <main className="main-content">
+      <main className="main-content" hidden={Boolean(chapterId)}>
+        {/* Fica sempre montada para não perder os resultados da pesquisa */}
+        <div hidden={page !== '#/explorar'}>
+          <ExplorePage />
+        </div>
 
-        {/* Cabeçalho e pesquisa */}
-        <header className="header">
-          <h2>Explorar Mangas</h2>
-
-          <form
-            onSubmit={searchMangas}
-            className="search-form"
-          >
-            <input
-              type="text"
-              placeholder="Pesquisar mangas..."
-              value={query}
-              onChange={(event) =>
-                setQuery(event.target.value)
-              }
-            />
-
-            <button
-              type="submit"
-              disabled={loading}
-            >
-              {loading ? 'A pesquisar...' : 'Pesquisar'}
-            </button>
-          </form>
-        </header>
-
-        {/* Resultados */}
-        <section className="content">
-          <h3>Descobre a tua próxima leitura</h3>
-
-          <p>
-            Pesquisa mangas nas tuas extensões favoritas.
-          </p>
-
-          {/* Mensagem de erro */}
-          {error && (
-            <p className="error-message">
-              {error}
-            </p>
-          )}
-
-          {/* Indicador de carregamento */}
-          {loading && (
-            <p>A procurar mangas...</p>
-          )}
-
-          {/* Grelha de mangas */}
-          {!loading && mangas.length > 0 && (
-            <div className="manga-grid">
-              {mangas.map((manga) => (
-                <div
-                  className="manga-card"
-                  key={manga.id}
-                >
-                  <div className="manga-cover">
-                    <img
-                      src={manga.thumbnailUrl}
-                      alt={`Capa de ${manga.title}`}
-                      loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  </div>
-
-                  <h4>{manga.title}</h4>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Nenhum resultado */}
-          {!loading &&
-            hasSearched &&
-            mangas.length === 0 &&
-            !error && (
-              <p>
-                Não foram encontrados mangas para esta pesquisa.
-              </p>
-            )}
-
-          {/* Estado inicial */}
-          {!loading && !hasSearched && (
-            <p>
-              Os resultados da pesquisa aparecem aqui.
-            </p>
-          )}
-
-        </section>
+        {page === '#/biblioteca' && <LibraryPage />}
+        {page === '#/atualizacoes' && <UpdatesPage />}
+        {page === '#/historico' && <HistoryPage />}
+        {mangaId && (
+          <MangaPage key={mangaId} id={mangaId} backHref={list} />
+        )}
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <SuwayomiGate>
+      <Main />
+    </SuwayomiGate>
   );
 }
 

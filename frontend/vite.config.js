@@ -7,15 +7,9 @@ export default defineConfig({
 
   server: {
     proxy: {
-      // Imagens e outros recursos do Suwayomi
-      '/api/v1': {
-        target: 'http://127.0.0.1:4567',
-        changeOrigin: true,
-      },
-
-      // API do nosso backend Spring Boot
-      '/api/suwayomi': {
-        target: 'http://localhost:8080',
+      // Tudo passa pelo nosso backend Spring Boot, incluindo as capas
+      '/api': {
+        target: 'http://localhost:8081',
         changeOrigin: true,
       },
     },
