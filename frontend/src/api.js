@@ -1,6 +1,15 @@
 // Todos os pedidos passam pelo nosso backend
 async function request(path, options) {
-  const response = await fetch(path, options);
+  const response = await fetch(path, options).catch(() => {
+    throw new Error(
+      'Não foi possível falar com o MangaHub. Confirma que está aberto no computador.'
+    );
+  });
+
+  // A sessão terminou: ao recarregar aparece o pedido da palavra-passe
+  if (response.status === 401 && !path.startsWith('/api/access')) {
+    window.location.reload();
+  }
 
   if (!response.ok) {
     const error = await response.json().catch(() => null);
@@ -39,6 +48,46 @@ function putJson(path, body) {
 export function searchMangas(sourceId, query, page = 1) {
   const params = new URLSearchParams({ sourceId, query, page });
   return getJson(`/api/manga/search?${params}`);
+}
+
+export function getAccess() {
+  return getJson('/api/access');
+}
+
+export function login(password) {
+  return request('/api/access/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function getPhone() {
+  return getJson('/api/phone');
+}
+
+export async function setPhonePassword(password) {
+  const response = await putJson('/api/phone/password', { password });
+  return response.json();
+}
+
+export async function disablePhone() {
+  const response = await request('/api/phone', { method: 'DELETE' });
+  return response.json();
+}
+
+export function getStats() {
+  return getJson('/api/stats');
+}
+
+export function logReading(chapterId, reading) {
+  // Perder um registo de tempo não deve interromper a leitura
+  request(`/api/chapters/${chapterId}/reading`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(reading),
+    keepalive: true,
+  }).catch(() => {});
 }
 
 export function getSuwayomiStatus() {

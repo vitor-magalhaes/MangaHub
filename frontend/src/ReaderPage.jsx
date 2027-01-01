@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { openChapter, saveProgress } from './api';
 import { useLoad } from './useLoad';
+import { useReadingTimer } from './useReadingTimer';
 
 const SAVE_DELAY = 800;
 
@@ -66,7 +67,13 @@ function Reader({ chapter }) {
     ? 0
     : Math.min(chapter.lastPageRead, Math.max(total - 1, 0));
 
+  const { seePage, finishReread } = useReadingTimer(
+    chapter.id,
+    chapter.mangaId
+  );
+
   const pagesRef = useRef(null);
+  const finishedReread = useRef(false);
   const saved = useRef({ page: startPage, read: chapter.read });
   const pending = useRef(null);
   const timer = useRef(null);
@@ -98,12 +105,18 @@ function Reader({ chapter }) {
       0
     );
     setPage(current);
+    seePage(current);
 
     // Só conta como lido quando o fim da última imagem foi visto
     const last = elements.at(-1);
     const finished =
       last.classList.contains('reader-page-loaded') &&
       last.getBoundingClientRect().bottom <= window.innerHeight + 2;
+
+    if (finished && chapter.read && !finishedReread.current) {
+      finishedReread.current = true;
+      finishReread();
+    }
 
     const next = {
       page: finished ? total - 1 : current,
@@ -119,7 +132,7 @@ function Reader({ chapter }) {
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, SAVE_DELAY);
     }
-  }, [flush, total]);
+  }, [flush, total, chapter.read, seePage, finishReread]);
 
   // Retoma a leitura na página onde ficou
   useEffect(() => {

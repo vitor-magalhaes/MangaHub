@@ -1,12 +1,23 @@
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
+import { AccessContext } from './access';
+import AccessGate from './AccessGate';
 import ExplorePage from './ExplorePage';
 import HistoryPage from './HistoryPage';
 import LibraryPage from './LibraryPage';
 import MangaPage from './MangaPage';
+import PhonePage from './PhonePage';
 import ReaderPage from './ReaderPage';
+import StatsPage from './StatsPage';
 import UpdatesPage from './UpdatesPage';
 import SuwayomiGate from './SuwayomiGate';
-import { HistoryIcon, LibraryIcon, SearchIcon, UpdatesIcon } from './icons';
+import {
+  HistoryIcon,
+  LibraryIcon,
+  PhoneIcon,
+  SearchIcon,
+  StatsIcon,
+  UpdatesIcon,
+} from './icons';
 import './App.css';
 
 const MENU = [
@@ -14,6 +25,13 @@ const MENU = [
   { hash: '#/atualizacoes', label: 'Atualizações', Icon: UpdatesIcon },
   { hash: '#/explorar', label: 'Explorar', Icon: SearchIcon },
   { hash: '#/historico', label: 'Histórico', Icon: HistoryIcon },
+  { hash: '#/estatisticas', label: 'Estatísticas', Icon: StatsIcon },
+  {
+    hash: '#/telemovel',
+    label: 'Telemóvel',
+    Icon: PhoneIcon,
+    onlyLocal: true,
+  },
 ];
 
 const HOME = '#/biblioteca';
@@ -47,6 +65,8 @@ function nextLocation(previous, hash) {
 }
 
 function Main() {
+  const { local } = use(AccessContext);
+  const menu = MENU.filter((item) => local || !item.onlyLocal);
   const [{ mangaId, chapterId, list }, setLocation] = useState(() =>
     nextLocation({ list: HOME }, window.location.hash)
   );
@@ -79,7 +99,7 @@ function Main() {
         </h1>
 
         <nav aria-label="Menu principal">
-          {MENU.map(({ hash, label, Icon }) => (
+          {menu.map(({ hash, label, Icon }) => (
             <a
               key={hash}
               href={hash}
@@ -102,6 +122,8 @@ function Main() {
         {page === '#/biblioteca' && <LibraryPage />}
         {page === '#/atualizacoes' && <UpdatesPage />}
         {page === '#/historico' && <HistoryPage />}
+        {page === '#/estatisticas' && <StatsPage />}
+        {page === '#/telemovel' && local && <PhonePage />}
         {mangaId && (
           <MangaPage key={mangaId} id={mangaId} backHref={list} />
         )}
@@ -112,9 +134,11 @@ function Main() {
 
 function App() {
   return (
-    <SuwayomiGate>
-      <Main />
-    </SuwayomiGate>
+    <AccessGate>
+      <SuwayomiGate>
+        <Main />
+      </SuwayomiGate>
+    </AccessGate>
   );
 }
 

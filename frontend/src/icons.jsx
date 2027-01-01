@@ -49,3 +49,20 @@ export function HistoryIcon() {
     </Icon>
   );
 }
+
+export function StatsIcon() {
+  return (
+    <Icon>
+      <path d="M5 20v-7M12 20V4M19 20v-11" />
+    </Icon>
+  );
+}
+
+export function PhoneIcon() {
+  return (
+    <Icon>
+      <rect x="7" y="3" width="10" height="18" rx="2" />
+      <path d="M11 17.500h2" />
+    </Icon>
+  );
+}
