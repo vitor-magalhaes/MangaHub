@@ -88,6 +88,8 @@ public class SuwayomiProcess {
             List<String> command = new ArrayList<>();
             command.add(java.toString());
             command.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
+            // Sem palavra-passe, o Suwayomi só deve responder a este computador
+            command.add("-Dsuwayomi.tachidesk.config.server.ip=127.0.0.1");
             command.addAll(jvmArgs);
             command.add("-cp");
             command.add(launcherDir + File.pathSeparator + jar);

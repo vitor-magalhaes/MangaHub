@@ -306,6 +306,30 @@ class MangaControllerTests {
     }
 
     @Test
+    void mangaIsAddedToTheLibrary() throws Exception {
+        mvc.perform(put("/api/manga/7/library")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"inLibrary\":true}"))
+                .andExpect(status().isNoContent());
+        assertTrue(lastMutation.contains("\"inLibrary\":true"));
+
+        mvc.perform(put("/api/manga/7/library")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void chaptersAreMarkedByHand() throws Exception {
+        mvc.perform(put("/api/chapters/read")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"chapterIds\":[70,71],\"read\":false}"))
+                .andExpect(status().isNoContent());
+        assertTrue(lastMutation.contains("[70,71]"));
+        assertTrue(lastMutation.contains("\"isRead\":false"));
+        assertTrue(lastMutation.contains("\"lastPageRead\":0"));
+    }
+
+    @Test
     void scoreIsSavedRemovedAndValidated() throws Exception {
         mvc.perform(score("9")).andExpect(status().isNoContent());
         assertTrue(lastMutation.contains("\"value\":\"9\""));

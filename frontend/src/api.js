@@ -164,6 +164,32 @@ export function saveScore(mangaId, score) {
   return putJson(`/api/manga/${mangaId}/score`, { score });
 }
 
+export function saveInLibrary(mangaId, inLibrary) {
+  return putJson(`/api/manga/${mangaId}/library`, { inLibrary });
+}
+
+export function saveRead(chapterIds, read) {
+  return putJson('/api/chapters/read', { chapterIds, read });
+}
+
+export function getBackups() {
+  return getJson('/api/backups');
+}
+
+export function createBackup() {
+  return request('/api/backups', { method: 'POST' });
+}
+
+export function restoreBackup(name) {
+  return request(`/api/backups/${name}/restore`, { method: 'POST' });
+}
+
+export function restoreBackupFile(file) {
+  const body = new FormData();
+  body.append('file', file);
+  return request('/api/backups/restore', { method: 'POST', body });
+}
+
 export function openChapter(id) {
   return getJson(`/api/chapters/${id}`);
 }

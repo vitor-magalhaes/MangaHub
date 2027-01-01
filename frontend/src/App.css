@@ -596,6 +596,88 @@ select.field {
   color: var(--accent);
 }
 
+.chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.chapter-row a {
+  flex: 1;
+  min-width: 0;
+}
+
+.mark-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.mark-button:hover,
+.mark-button:focus-visible {
+  background: var(--raised);
+  opacity: 1;
+}
+
+.mark-button[aria-pressed='true'] {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.mark-older {
+  padding: 6px 0 16px;
+}
+
+.manga-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.library-button {
+  gap: 8px;
+}
+
+.library-button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+
+/* Cópias de segurança */
+.backups {
+  display: grid;
+  gap: 14px;
+  max-width: 68ch;
+  color: var(--muted);
+}
+
+.backups strong {
+  color: var(--paper);
+}
+
+.backup-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 24px;
+  padding: 13px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.backup-list span:first-child {
+  color: var(--paper);
+}
+
 /* Atualizações e histórico */
 .day {
   margin-bottom: 36px;
@@ -1351,7 +1433,9 @@ select.field {
     height: 44px;
   }
 
-  .manga-info > .primary-button,
+  .manga-actions,
+  .manga-actions > button,
+  .manga-actions > a,
   .score-picker {
     width: 100%;
   }

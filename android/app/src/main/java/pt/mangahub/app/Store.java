@@ -129,6 +129,31 @@ final class Store {
         }
     }
 
+    // O computador mudou de endereço; a sessão é a mesma
+    synchronized void setAddress(String address) {
+        put(state, "address", address);
+        save();
+    }
+
+    synchronized String getBackupName() {
+        return state.optString("backupName", null);
+    }
+
+    synchronized String getBackupUri() {
+        return state.optString("backupUri", null);
+    }
+
+    synchronized String getBackupDate() {
+        return state.optString("backupDate", null);
+    }
+
+    synchronized void setBackup(String name, String uri, String date) {
+        put(state, "backupName", name);
+        put(state, "backupUri", uri);
+        put(state, "backupDate", date);
+        save();
+    }
+
     synchronized long getLimit() {
         return state.optLong("limit", DEFAULT_LIMIT);
     }
@@ -480,6 +505,21 @@ final class Store {
         put(chapter, "lastPageRead", page);
         put(chapter, "read", read || chapter.optBoolean("read"));
         put(saved, "openedAt", System.currentTimeMillis());
+        save();
+    }
+
+    // Marcado à mão, por isso também pode voltar a não lido
+    synchronized void markRead(JSONArray ids, boolean read) {
+        for (int i = 0; i < ids.length(); i++) {
+            JSONObject saved = section("chapters").optJSONObject(ids.optString(i));
+            if (saved != null) {
+                JSONObject chapter = saved.optJSONObject("chapter");
+                put(chapter, "read", read);
+                if (!read) {
+                    put(chapter, "lastPageRead", 0);
+                }
+            }
+        }
         save();
     }
 

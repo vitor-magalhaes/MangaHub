@@ -1,11 +1,17 @@
 
 package mangahub_backend.Client;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import mangahub_backend.Exception.SuwayomiException;
@@ -37,6 +43,11 @@ public class SuwayomiClient {
                 .body(Map.of("query", query, "variables", variables))
                 .retrieve()
                 .body(String.class);
+
+        return readData(response);
+    }
+
+    private JsonNode readData(String response) {
 
         JsonNode root = objectMapper.readTree(response == null ? "{}" : response);
         JsonNode errors = root.path("errors");
@@ -550,5 +561,141 @@ public class SuwayomiClient {
             """;
 
         return execute(query, Map.of());
+    }
+
+    // 18. Biblioteca e capítulos marcados à mão
+    public void setInLibrary(int mangaId, boolean inLibrary) {
+
+        String query = """
+            mutation UpdateManga($id: Int!, $inLibrary: Boolean!) {
+                updateManga(input: { id: $id, patch: { inLibrary: $inLibrary } }) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        execute(query, Map.of("id", mangaId, "inLibrary", inLibrary));
+    }
+
+    public void setChaptersRead(List<Integer> chapterIds, boolean read) {
+
+        String query = """
+            mutation UpdateChapters($ids: [Int!]!, $patch: UpdateChapterPatchInput!) {
+                updateChapters(input: { ids: $ids, patch: $patch }) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        Map<String, Object> patch = read
+                ? Map.of("isRead", true)
+                : Map.of("isRead", false, "lastPageRead", 0);
+
+        execute(query, Map.of("ids", chapterIds, "patch", patch));
+    }
+
+    // 19. Cópias de segurança da biblioteca, com scores e progresso
+    public byte[] createBackup() {
+
+        String query = """
+            mutation CreateBackup {
+                createBackup(input: { flags: {
+                    includeCategories: true
+                    includeChapters: true
+                    includeClientData: true
+                    includeHistory: true
+                    includeManga: true
+                    includeTracking: true
+                    includeServerSettings: false
+                } }) {
+                    url
+                }
+            }
+            """;
+
+        String url = execute(query, Map.of())
+                .path("createBackup").path("url").asString();
+
+        return restClient.get().uri(url).retrieve().body(byte[].class);
+    }
+
+    // Devolve o identificador a usar em getRestoreState
+    public String restoreBackup(byte[] backup) {
+
+        String query = """
+            mutation RestoreBackup($backup: Upload!) {
+                restoreBackup(input: { backup: $backup }) {
+                    id
+                }
+            }
+            """;
+
+        // Formato dos envios de ficheiros por GraphQL: a variável vai a null e
+        // "map" diz que ficheiro ocupa o lugar dela
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add("operations", objectMapper.writeValueAsString(
+                Map.of("query", query,
+                        "variables", Collections.singletonMap("backup", null))));
+        form.add("map", "{\"0\":[\"variables.backup\"]}");
+        form.add("0", new ByteArrayResource(backup) {
+            @Override
+            public String getFilename() {
+                return "mangahub.tachibk";
+            }
+        });
+
+        String response = restClient.post()
+                .uri("/api/graphql")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(String.class);
+
+        return readData(response).path("restoreBackup").path("id").asString();
+    }
+
+    public String getRestoreState(String id) {
+
+        String query = """
+            query GetRestoreState($id: String!) {
+                restoreStatus(id: $id) {
+                    state
+                }
+            }
+            """;
+
+        return execute(query, Map.of("id", id))
+                .path("restoreStatus").path("state").asString("");
+    }
+
+    // O que identifica um capítulo mesmo numa instalação nova
+    public JsonNode getChapterIdentities(List<Integer> chapterIds) {
+        return findIdentities("id", "Int", chapterIds);
+    }
+
+    public JsonNode findChaptersByUrl(List<String> urls) {
+        return findIdentities("url", "String", urls);
+    }
+
+    private JsonNode findIdentities(String field, String type, List<?> values) {
+
+        String query = """
+            query GetChapterIdentities($values: [%s!]) {
+                chapters(filter: { %s: { in: $values } }) {
+                    nodes {
+                        id
+                        url
+                        manga {
+                            id
+                            url
+                            sourceId
+                        }
+                    }
+                }
+            }
+            """.formatted(type, field);
+
+        return execute(query, Map.of("values", values))
+                .path("chapters").path("nodes");
     }
 }

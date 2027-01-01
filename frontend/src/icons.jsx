@@ -66,3 +66,27 @@ export function PhoneIcon() {
     </Icon>
   );
 }
+
+export function BackupIcon() {
+  return (
+    <Icon>
+      <path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m5 12.500 4.500 4.500L19 7.500" />
+    </Icon>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <Icon>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}

@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.slf4j.Logger;
@@ -66,6 +68,16 @@ public class ReadingLog {
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao guardar a leitura", e);
+        }
+    }
+
+    // Junta registos de uma cópia de segurança sem repetir os que já existem
+    public synchronized void merge(List<Entry> entries) {
+        Set<Entry> existing = new HashSet<>(getAll());
+        for (Entry entry : entries) {
+            if (existing.add(entry)) {
+                add(entry);
+            }
         }
     }
 

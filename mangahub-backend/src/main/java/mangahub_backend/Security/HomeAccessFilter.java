@@ -2,12 +2,14 @@ package mangahub_backend.Security;
 
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.URI;
 import java.net.UnknownHostException;
 import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -49,6 +51,12 @@ public class HomeAccessFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
 
+        // Outro site aberto no navegador não pode dar ordens ao MangaHub
+        if (isFromAnotherSite(request)) {
+            reject(response, HttpStatus.FORBIDDEN, "Pedido de outro site.");
+            return;
+        }
+
         if (isLocal(request)) {
             chain.doFilter(request, response);
             return;
@@ -77,8 +85,9 @@ public class HomeAccessFilter extends OncePerRequestFilter {
             return;
         }
 
-        // A palavra-passe só se muda no computador
-        if (path.startsWith("/api/phone")) {
+        // A palavra-passe só se muda no computador, e as cópias só lá se repõem
+        if (path.startsWith("/api/phone") || (path.startsWith("/api/backups")
+                && !request.getMethod().equals("GET"))) {
             reject(response, HttpStatus.FORBIDDEN, "Só disponível no computador.");
             return;
         }
@@ -91,13 +100,30 @@ public class HomeAccessFilter extends OncePerRequestFilter {
                 && LOCAL_HOSTS.contains(request.getServerName());
     }
 
+    // O navegador indica sempre a origem em pedidos que não sejam GET
+    private static boolean isFromAnotherSite(HttpServletRequest request) {
+        String origin = request.getHeader(HttpHeaders.ORIGIN);
+        if (origin == null || request.getMethod().equals("GET")
+                || request.getMethod().equals("HEAD")) {
+            return false;
+        }
+        try {
+            return !request.getServerName().equalsIgnoreCase(URI.create(origin).getHost());
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
     public boolean hasSession(HttpServletRequest request) {
         Cookie cookie = WebUtils.getCookie(request, SESSION_COOKIE);
         return cookie != null && phoneAccess.isValidSession(cookie.getValue());
     }
 
     private static boolean isHomeNetwork(HttpServletRequest request) {
-        InetAddress address = address(request);
+        return isHomeAddress(address(request));
+    }
+
+    static boolean isHomeAddress(InetAddress address) {
         // fc00::/7 é o equivalente em IPv6 aos endereços privados
         boolean privateIpv6 = address.getAddress().length == 16
                 && (address.getAddress()[0] & 0xfe) == 0xfc;

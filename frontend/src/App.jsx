@@ -3,6 +3,7 @@ import { AccessContext } from './access';
 import AccessGate from './AccessGate';
 import { isAndroidApp } from './androidApp';
 import AppGate from './AppGate';
+import BackupsPage from './BackupsPage';
 import ExplorePage from './ExplorePage';
 import HistoryPage from './HistoryPage';
 import LibraryPage from './LibraryPage';
@@ -15,6 +16,7 @@ import StatsPage from './StatsPage';
 import UpdatesPage from './UpdatesPage';
 import SuwayomiGate from './SuwayomiGate';
 import {
+  BackupIcon,
   HistoryIcon,
   LibraryIcon,
   PhoneIcon,
@@ -34,6 +36,12 @@ const MENU = [
     hash: '#/telemovel',
     label: isAndroidApp ? 'Guardados' : 'Telemóvel',
     Icon: PhoneIcon,
+  },
+  {
+    hash: '#/copias',
+    label: 'Cópias',
+    Icon: BackupIcon,
+    onlyLocal: true,
   },
 ];
 
@@ -84,7 +92,8 @@ function OfflineNotice() {
 }
 
 function Main() {
-  const { app } = use(AccessContext);
+  const { local, app } = use(AccessContext);
+  const menu = MENU.filter((item) => local || !item.onlyLocal);
   const offline = Boolean(app) && !app.online;
   const [{ mangaId, chapterId, list }, setLocation] = useState(() =>
     nextLocation({ list: HOME }, window.location.hash)
@@ -118,7 +127,7 @@ function Main() {
         </h1>
 
         <nav aria-label="Menu principal">
-          {MENU.map(({ hash, label, Icon }) => (
+          {menu.map(({ hash, label, Icon }) => (
             <a
               key={hash}
               href={hash}
@@ -147,6 +156,7 @@ function Main() {
           {page === '#/historico' && <HistoryPage />}
           {page === '#/estatisticas' && <StatsPage />}
           {page === '#/telemovel' && <DevicePage />}
+          {page === '#/copias' && local && <BackupsPage />}
           {mangaId && (
             <MangaPage key={mangaId} id={mangaId} backHref={list} />
           )}

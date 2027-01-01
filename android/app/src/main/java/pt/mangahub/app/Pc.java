@@ -23,6 +23,8 @@ final class Pc {
         }
     }
 
+    static final int DEFAULT_PORT = 8081;
+
     private static final int CONNECT_TIMEOUT = 2_000;
     // A extensão pode demorar a encontrar as páginas de um capítulo
     private static final int READ_TIMEOUT = 60_000;
@@ -30,7 +32,10 @@ final class Pc {
     private static final int PROBE_TIMEOUT = 5_000;
     private static final String COOKIE = "mangahub_session";
 
+    private static final long SEARCH_EVERY = 60_000;
+
     private final Store store;
+    private long lastSearch;
     // reachable: o MangaHub responde; online: o Suwayomi também está pronto
     private volatile boolean reachable;
     private volatile boolean online;
@@ -71,6 +76,26 @@ final class Pc {
         Reply reply = send(store.getAddress(), "GET", "/api/suwayomi/status",
                 null, PROBE_TIMEOUT);
         return reply.ok() && reply.toJson().getString("state").equals("READY");
+    }
+
+    // Procura o computador na rede quando deixou de responder no endereço
+    // conhecido. Devolve true se o encontrou noutro sítio.
+    synchronized boolean locate() {
+        String address = store.getAddress();
+        long now = System.currentTimeMillis();
+        if (address == null || store.getToken() == null || now - lastSearch < SEARCH_EVERY) {
+            return false;
+        }
+        lastSearch = now;
+
+        URI known = URI.create(address);
+        String found = Discovery.find(
+                store.getToken(), known.getHost(), known.getPort());
+        if (found == null || found.equals(address)) {
+            return false;
+        }
+        store.setAddress(found);
+        return true;
     }
 
     Reply call(String method, String path, String body) throws IOException {
@@ -151,7 +176,7 @@ final class Pc {
             if (!"http".equals(uri.getScheme()) || uri.getHost() == null) {
                 return null;
             }
-            int port = uri.getPort() == -1 ? 8081 : uri.getPort();
+            int port = uri.getPort() == -1 ? DEFAULT_PORT : uri.getPort();
             return "http://" + uri.getHost() + ":" + port;
         } catch (IllegalArgumentException e) {
             return null;
@@ -162,10 +187,14 @@ final class Pc {
     private static boolean isHomeAddress(String address) throws IOException {
         try {
             InetAddress host = InetAddress.getByName(URI.create(address).getHost());
-            return host.isSiteLocalAddress() || host.isLinkLocalAddress();
+            return isHomeAddress(host);
         } catch (IOException e) {
             throw new UnreachableException(e);
         }
+    }
+
+    static boolean isHomeAddress(InetAddress host) {
+        return host.isSiteLocalAddress() || host.isLinkLocalAddress();
     }
 
     private Reply send(String address, String method, String path,

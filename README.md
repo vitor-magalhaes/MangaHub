@@ -25,6 +25,8 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 - **Atualizações** numa página própria, com os capítulos novos organizados por dia.
 - **Leitor vertical** que guarda a página onde ficaste e marca os capítulos como lidos.
 - **Score de 1 a 10** para cada manga.
+- **Gestão da biblioteca:** adiciona e remove mangas, e marca capítulos como lidos à mão.
+- **Cópias de segurança diárias** da biblioteca, dos scores e do tempo de leitura. A app Android guarda a mais recente, e podes repor qualquer uma na página Cópias.
 - **Histórico** de leitura, agrupado por dia e por manga.
 - **Estatísticas** com calendário de atividade, hábitos, géneros, scores, tempo de leitura, mangas esquecidos e o resumo de cada ano.
 - **No telemóvel, em casa:** lê um código QR, escreve a palavra-passe e continua a leitura onde ficaste no computador.
@@ -69,6 +71,9 @@ Algumas decisões do projeto:
 - **As estatísticas não enganam.** Os capítulos marcados como lidos em bloco contam para os totais, mas não para a atividade nem para os hábitos.
 - **O acesso pela rede é fechado por omissão.** Só funciona depois de escolheres uma palavra-passe no computador, e só para aparelhos da rede de casa.
 - **No telemóvel, o progresso nunca recua.** O que for lido sem ligação fica em fila com a hora certa. Se no computador já ias mais à frente, vale o do computador.
+- **As cópias servem noutro computador.** Os identificadores mudam numa instalação nova, por isso o tempo de leitura é ligado de novo aos capítulos pelo endereço de cada um.
+- **O telemóvel encontra o computador sozinho.** Se o router lhe mudar o endereço, a app procura-o e só confia em quem provar que conhece a sessão dela.
+- **O Suwayomi fica fechado à rede.** Quando é o MangaHub a ligá-lo, só responde ao próprio computador.
 - **Um Suwayomi já aberto é respeitado.** O MangaHub usa-o, mas não o fecha.
 
 ## Instalação
@@ -95,7 +100,7 @@ Precisas do SDK do Android (vem com o [Android Studio](https://developer.android
 2. No MangaHub do computador, abre **Telemóvel** e lê o código QR com um Android de versão 8 ou mais recente.
 3. Instala a app, volta ao navegador e toca em **Ligar a app**.
 
-A app guarda capítulos no Wi-Fi, com o MangaHub aberto no computador. Os lidos são apagados, e os que ficam 7 dias por ler também.
+O telemóvel tem de estar ligado ao mesmo router do que o computador. A app guarda capítulos no Wi-Fi, com o MangaHub aberto no computador. Os lidos são apagados, e os que ficam 7 dias por ler também.
 
 ## Desenvolvimento
 

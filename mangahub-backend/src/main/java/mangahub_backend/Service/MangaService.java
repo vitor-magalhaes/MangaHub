@@ -166,6 +166,11 @@ public class MangaService {
         }
     }
 
+    public void setInLibrary(int mangaId, boolean inLibrary) {
+        requireManga(client.getMangaDetails(mangaId), mangaId);
+        client.setInLibrary(mangaId, inLibrary);
+    }
+
     // Devolve os capítulos do mais recente para o mais antigo
     public List<Chapter> getMangaChapters(int mangaId) {
 

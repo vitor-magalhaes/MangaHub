@@ -18,8 +18,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
 
+import javax.crypto.Mac;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -106,6 +108,23 @@ public class PhoneAccess {
         }
         String hash = hashToken(token);
         return sessions.stream().anyMatch(session -> matches(session, hash));
+    }
+
+    // A app faz a mesma conta com a sua chave para saber que somos nós
+    public synchronized List<String> proveSessions(String challenge) {
+        return sessions.stream().map(session -> prove(session, challenge)).toList();
+    }
+
+    private static String prove(String session, String challenge) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
+                    session.getBytes(StandardCharsets.US_ASCII), "HmacSHA256"));
+            return HexFormat.of().formatHex(
+                    mac.doFinal(challenge.getBytes(StandardCharsets.US_ASCII)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void load() throws IOException {

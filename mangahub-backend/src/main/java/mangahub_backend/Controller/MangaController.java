@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import mangahub_backend.Dto.Chapter;
+import mangahub_backend.Dto.LibraryRequest;
 import mangahub_backend.Dto.MangaDetails;
 import mangahub_backend.Dto.MangaSearchResult;
 import mangahub_backend.Dto.ScoreRequest;
@@ -58,6 +59,15 @@ public class MangaController {
             @Valid @RequestBody ScoreRequest request) {
 
         mangaService.setScore(id, request.score());
+    }
+
+    @PutMapping("/{id}/library")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setInLibrary(
+            @PathVariable int id,
+            @Valid @RequestBody LibraryRequest request) {
+
+        mangaService.setInLibrary(id, request.inLibrary());
     }
 
     @GetMapping("/{id}/chapters")

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import mangahub_backend.Dto.ProgressRequest;
+import mangahub_backend.Dto.ReadRequest;
 import mangahub_backend.Dto.ReaderChapter;
 import mangahub_backend.Dto.ReadingRequest;
 import mangahub_backend.Service.ChapterService;
@@ -37,6 +38,13 @@ public class ChapterController {
     @GetMapping("/chapters/{id}")
     public ReaderChapter openChapter(@PathVariable int id) {
         return chapterService.openChapter(id);
+    }
+
+    // Marcados à mão, sem os abrir
+    @PutMapping("/chapters/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setRead(@Valid @RequestBody ReadRequest request) {
+        chapterService.setRead(request.chapterIds(), request.read());
     }
 
     @PutMapping("/chapters/{id}/progress")

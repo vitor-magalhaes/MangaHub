@@ -37,6 +37,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_GATEWAY, e.getMessage());
     }
 
+    @ExceptionHandler(BackupException.class)
+    public ResponseEntity<ApiError> handleBackupError(BackupException e) {
+        log.warn("Cópia de segurança", e);
+        return error(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
     // Suwayomi desligado ou inacessível
     @ExceptionHandler(ResourceAccessException.class)
     public ResponseEntity<ApiError> handleUnavailable(ResourceAccessException e) {

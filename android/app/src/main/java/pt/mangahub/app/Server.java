@@ -24,6 +24,7 @@ final class Server {
     private static final Pattern SCORE = Pattern.compile("/api/manga/(\\d+)/score");
     private static final Pattern CHAPTER = Pattern.compile("/api/chapters/(\\d+)");
     private static final Pattern PROGRESS = Pattern.compile("/api/chapters/(\\d+)/progress");
+    private static final String MARK_READ = "/api/chapters/read";
     private static final Pattern READING = Pattern.compile("/api/chapters/(\\d+)/reading");
 
     private static final long SYNC_EVERY = 5 * 60_000L;
@@ -40,7 +41,7 @@ final class Server {
     private Server(Context context) {
         store = new Store(context);
         pc = new Pc(store);
-        sync = new Sync(store, pc);
+        sync = new Sync(context, store, pc);
     }
 
     // A janela e o trabalho em segundo plano partilham o mesmo estado
@@ -113,7 +114,16 @@ final class Server {
 
     private Reply getState() throws JSONException {
 
+        if (store.getAddress() == null && suggestedAddress == null) {
+            suggestedAddress = Discovery.find(null, null, Pc.DEFAULT_PORT);
+        }
+
         boolean usable = pc.probe();
+        if (!usable && !pc.isReachable()) {
+            // Em segundo plano, para a app abrir logo; o próximo pedido de
+            // estado já usa o endereço novo
+            syncThread.execute(pc::locate);
+        }
         long sinceSync = System.currentTimeMillis() - store.getLastSync();
         if (usable && !sync.isRunning()
                 && (sinceSync > SYNC_EVERY || store.queueLength() > 0)) {
@@ -127,6 +137,7 @@ final class Server {
                 .put("sessionExpired", pc.isReachable() && !store.hasSession())
                 .put("syncing", sync.isRunning() || syncQueued)
                 .put("lastSync", store.getLastSync())
+                .put("backupDate", nullable(store.getBackupDate()))
                 .put("saved", store.countChapters())
                 .put("bytes", store.usedBytes())
                 .put("limit", store.getLimit())
@@ -236,6 +247,11 @@ final class Server {
                 // O que ficou à espera é mais antigo, por isso vai primeiro
                 if (!canWait || store.queueLength() == 0 || sync.flushQueue()) {
                     Reply reply = pc.call(method, path, body);
+                    if (path.equals(MARK_READ) && reply.ok()) {
+                        JSONObject request = new JSONObject(body);
+                        store.markRead(request.getJSONArray("chapterIds"),
+                                request.getBoolean("read"));
+                    }
                     if (!canWait || reply.status < 500 && reply.status != 401) {
                         return reply;
                     }

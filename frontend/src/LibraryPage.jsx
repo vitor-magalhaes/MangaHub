@@ -47,7 +47,7 @@ function LibraryPage() {
           <p>
             {text
               ? 'Experimenta outra palavra do título.'
-              : 'Os mangas que tens na biblioteca do Suwayomi aparecem aqui.'}
+              : 'Procura um manga em Explorar e adiciona-o à biblioteca.'}
           </p>
         </div>
       )}

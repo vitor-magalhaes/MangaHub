@@ -57,6 +57,12 @@ function SavedPage() {
             {formatBytes(app.bytes)} de {formatBytes(app.limit)}
             {app.lastSync > 0 && ` · ${formatDateTime(app.lastSync)}`}
           </p>
+          {app.backupDate && (
+            <p>
+              Cópia de segurança de {formatDateTime(app.backupDate)}, em
+              Transferências/MangaHub.
+            </p>
+          )}
           {app.pending > 0 && (
             <p>
               O que leste sem ligação é enviado quando o computador voltar.

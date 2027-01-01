@@ -1,5 +1,7 @@
 package mangahub_backend.Security;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -7,6 +9,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +36,9 @@ class PhoneAccessTests {
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private HomeDiscovery discovery;
 
     private static RequestPostProcessor from(String address) {
         return request -> {
@@ -93,6 +104,46 @@ class PhoneAccessTests {
     void foreignHostNameIsNotTreatedAsTheComputer() throws Exception {
         mvc.perform(get(PRIVATE).with(from("127.0.0.1")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void otherWebsitesCannotGiveOrders() throws Exception {
+        mvc.perform(post("/api/suwayomi/start").header("Origin", "https://exemplo.pt"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/suwayomi/start").header("Origin", "null"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/phone/password").header("Origin", "http://localhost:8081")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"segredo1\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void phoneReadsBackupsButNeverRestoresThem() throws Exception {
+        Cookie session = mvc.perform(login("segredo1")).andReturn()
+                .getResponse().getCookie(HomeAccessFilter.SESSION_COOKIE);
+
+        mvc.perform(get("/api/backups").cookie(session).with(from("192.168.1.20")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/backups").cookie(session).with(from("192.168.1.20")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void computerProvesItsIdentityToThePhone() throws Exception {
+        String token = mvc.perform(login("segredo1")).andReturn().getResponse()
+                .getCookie(HomeAccessFilter.SESSION_COOKIE).getValue();
+        String challenge = "0123456789abcdef0123456789abcdef";
+
+        // A mesma conta que a app Android faz (ver Discovery.java)
+        String key = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(token.getBytes()));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(key.getBytes(), "HmacSHA256"));
+        String proof = HexFormat.of().formatHex(mac.doFinal(challenge.getBytes()));
+
+        assertTrue(discovery.answer("MANGAHUB? " + challenge).endsWith(proof));
+        assertNull(discovery.answer("MANGAHUB? outra coisa"));
     }
 
     @Test

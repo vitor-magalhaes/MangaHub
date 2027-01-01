@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { connectToComputer } from './api';
 
 function ConnectForm({ initialAddress, onConnected }) {
-  const [address, setAddress] = useState(initialAddress ?? '');
+  // null enquanto não for escrito nada: a sugestão pode chegar mais tarde
+  const [typed, setTyped] = useState(null);
+  const address = typed ?? initialAddress ?? '';
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ function ConnectForm({ initialAddress, onConnected }) {
         placeholder="192.168.1.10:8081"
         required
         value={address}
-        onChange={(event) => setAddress(event.target.value)}
+        onChange={(event) => setTyped(event.target.value)}
       />
       <label htmlFor="password">Palavra-passe do MangaHub</label>
       <input

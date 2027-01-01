@@ -20,6 +20,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import android.content.Context;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -37,12 +38,14 @@ final class Sync {
     private static final int PARALLEL_PAGES = 3;
     private static final int REPORT_SECONDS = 20;
 
+    private final Context context;
     private final Store store;
     private final Pc pc;
     private volatile boolean running;
     private volatile boolean cancelled;
 
-    Sync(Store store, Pc pc) {
+    Sync(Context context, Store store, Pc pc) {
+        this.context = context;
         this.store = store;
         this.pc = pc;
     }
@@ -60,8 +63,9 @@ final class Sync {
         cancelled = false;
         running = true;
         try {
-            if (pc.probe()) {
+            if (pc.probe() || (!pc.isReachable() && pc.locate() && pc.probe())) {
                 flushQueue();
+                saveBackup();
                 download();
             }
         } catch (Pc.UnreachableException e) {
@@ -91,6 +95,32 @@ final class Sync {
             }
         }
         return store.queueLength() == 0;
+    }
+
+    // Uma cópia fora do computador, para o caso de o disco dele falhar
+    private void saveBackup() throws IOException {
+        try {
+            JSONArray backups = pc.getJson("/api/backups").getJSONArray("backups");
+            if (backups.length() == 0) {
+                return;
+            }
+            JSONObject newest = backups.getJSONObject(0);
+            String name = newest.getString("name");
+            if (name.equals(store.getBackupName())) {
+                return;
+            }
+            Reply file = pc.call("GET", "/api/backups/" + name, null);
+            if (!file.ok() || file.body.length != newest.getLong("bytes")) {
+                throw new IOException("Cópia incompleta: " + file.status);
+            }
+            store.setBackup(name, BackupFile.write(
+                    context, store.getBackupUri(), file.body), newest.getString("at"));
+        } catch (Pc.UnreachableException e) {
+            throw e;
+        } catch (IOException | JSONException e) {
+            // Não impede que os capítulos sejam guardados
+            Log.w(TAG, "A cópia de segurança falhou", e);
+        }
     }
 
     private void download() throws IOException, JSONException {

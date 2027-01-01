@@ -82,6 +82,10 @@ public class ChapterService {
         return true;
     }
 
+    public void setRead(List<Integer> chapterIds, boolean read) {
+        client.setChaptersRead(chapterIds, read);
+    }
+
     public ResponseEntity<byte[]> getPage(int mangaId, int order, int page) {
         return SuwayomiMapper.image(client.getChapterPage(mangaId, order, page));
     }
