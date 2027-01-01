@@ -145,12 +145,12 @@ public class MangaService {
             return fetchMangaDetails(mangaId);
         }
 
-        return toDetails(manga);
+        return SuwayomiMapper.toDetails(manga);
     }
 
     public MangaDetails fetchMangaDetails(int mangaId) {
         client.fetchMangaDetails(mangaId);
-        return toDetails(
+        return SuwayomiMapper.toDetails(
                 requireManga(client.getMangaDetails(mangaId), mangaId));
     }
 
@@ -183,7 +183,7 @@ public class MangaService {
         nodes.sort(Comparator.comparingInt(
                 (JsonNode node) -> node.path("sourceOrder").asInt(0)).reversed());
 
-        return nodes.stream().map(MangaService::toChapter).toList();
+        return nodes.stream().map(SuwayomiMapper::toChapter).toList();
     }
 
     public ResponseEntity<byte[]> getCover(int mangaId) {
@@ -195,41 +195,5 @@ public class MangaService {
             throw new MangaNotFoundException(mangaId);
         }
         return manga;
-    }
-
-    private static MangaDetails toDetails(JsonNode manga) {
-
-        List<String> genres = new ArrayList<>();
-        manga.path("genre").forEach(genre -> genres.add(genre.asString()));
-
-        return new MangaDetails(
-                manga.path("id").asInt(),
-                text(manga, "title"),
-                text(manga, "author"),
-                text(manga, "artist"),
-                text(manga, "description"),
-                genres,
-                text(manga, "status"),
-                coverUrl(manga),
-                manga.path("inLibrary").asBoolean(false),
-                score(manga)
-        );
-    }
-
-    private static Chapter toChapter(JsonNode chapter) {
-
-        // O Suwayomi envia a data em milissegundos, como texto
-        long uploadDate = chapter.path("uploadDate").asLong(0);
-
-        return new Chapter(
-                chapter.path("id").asInt(),
-                text(chapter, "name"),
-                chapter.path("chapterNumber").asDouble(-1),
-                text(chapter, "scanlator"),
-                uploadDate > 0 ? Instant.ofEpochMilli(uploadDate) : null,
-                chapter.path("isRead").asBoolean(false),
-                chapter.path("isDownloaded").asBoolean(false),
-                chapter.path("lastPageRead").asInt(0)
-        );
     }
 }

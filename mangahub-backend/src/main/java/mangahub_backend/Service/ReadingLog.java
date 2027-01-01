@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +28,14 @@ public class ReadingLog {
             int chapterId,
             int seconds,
             int pages,
-            boolean reread) {
+            boolean reread,
+            Boolean finished) {
+
+        // Marca apenas quando o capítulo acabou, sem tempo de leitura
+        @JsonIgnore
+        public boolean isFinish() {
+            return Boolean.TRUE.equals(finished);
+        }
     }
 
     private static final Logger log = LoggerFactory.getLogger(ReadingLog.class);
@@ -41,6 +49,13 @@ public class ReadingLog {
 
         this.file = Path.of(dataDir, "leituras.jsonl");
         this.objectMapper = objectMapper;
+    }
+
+    // O telemóvel repete o envio quando a ligação cai antes da resposta
+    public synchronized void addOnce(Entry entry) {
+        if (!getAll().contains(entry)) {
+            add(entry);
+        }
     }
 
     public synchronized void add(Entry entry) {

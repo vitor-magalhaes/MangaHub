@@ -90,6 +90,9 @@ class MangaControllerTests {
                   "sourceOrder":1,"lastPageRead":1,"isRead":false,"manga":{"title":"Berserk"}}}}}
                 """;
         }
+        if (request.contains("GetChapterProgress")) {
+            return "{\"data\":{\"chapter\":{\"isRead\":false,\"lastPageRead\":5}}}";
+        }
         if (request.contains("GetRecentChapters")) {
             return """
                 {"data":{"chapters":{"nodes":[
@@ -283,6 +286,23 @@ class MangaControllerTests {
 
         assertTrue(lastMutation.contains("\"lastPageRead\":3"));
         assertFalse(lastMutation.contains("isRead"));
+    }
+
+    @Test
+    void progressMadeOfflineNeverGoesBackwards() throws Exception {
+        mvc.perform(put("/api/chapters/70/progress")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"page":3,"read":false,"at":"2026-12-31T20:00:00Z"}"""))
+                .andExpect(status().isNoContent());
+        assertNull(lastMutation);
+
+        mvc.perform(put("/api/chapters/70/progress")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"page":9,"read":true,"at":"2026-12-31T20:00:00Z"}"""))
+                .andExpect(status().isNoContent());
+        assertTrue(lastMutation.contains("\"isRead\":true"));
     }
 
     @Test

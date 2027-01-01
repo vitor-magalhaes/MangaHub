@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import mangahub_backend.Dto.PasswordRequest;
 import mangahub_backend.Dto.PhoneStatus;
+import mangahub_backend.Dto.PhoneSync;
 import mangahub_backend.Security.PhoneAccess;
+import mangahub_backend.Service.OfflineService;
 
 // Só acessível no computador (ver HomeAccessFilter)
 @RestController
@@ -24,18 +26,28 @@ import mangahub_backend.Security.PhoneAccess;
 public class PhoneController {
 
     private final PhoneAccess phoneAccess;
+    private final OfflineService offlineService;
     private final int port;
 
     public PhoneController(
-            PhoneAccess phoneAccess, @Value("${server.port}") int port) {
+            PhoneAccess phoneAccess,
+            OfflineService offlineService,
+            @Value("${server.port}") int port) {
 
         this.phoneAccess = phoneAccess;
+        this.offlineService = offlineService;
         this.port = port;
     }
 
     @GetMapping
     public PhoneStatus getStatus() {
         return new PhoneStatus(phoneAccess.isEnabled(), findUrl());
+    }
+
+    // Última vez que a app Android guardou capítulos
+    @GetMapping("/sync")
+    public PhoneSync getLastSync() {
+        return offlineService.getLastSync();
     }
 
     @PutMapping("/password")

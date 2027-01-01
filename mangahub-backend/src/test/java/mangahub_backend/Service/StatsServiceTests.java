@@ -33,7 +33,7 @@ class StatsServiceTests {
     }
 
     private static Map<String, Object> read(int mangaId, long second) {
-        return Map.of("mangaId", mangaId, "lastReadAt", String.valueOf(second));
+        return Map.of("id", 0, "mangaId", mangaId, "lastReadAt", String.valueOf(second));
     }
 
     private static Map<String, Object> manga(
@@ -100,11 +100,31 @@ class StatsServiceTests {
     }
 
     @Test
+    void chaptersReadOfflineKeepTheTimeFromThePhone() {
+        long sync = at(LocalDate.of(2025, 6, 10), 9);
+        ReadingLog log = new ReadingLog(dataDir.toString(), JSON);
+        List<Map<String, Object>> reads = new java.util.ArrayList<>();
+
+        // Três capítulos enviados no mesmo segundo pareceriam marcados em bloco
+        for (int id = 1; id <= 3; id++) {
+            reads.add(Map.of("id", id, "mangaId", 1, "lastReadAt", String.valueOf(sync)));
+            log.add(new ReadingLog.Entry(Instant.ofEpochSecond(
+                    at(LocalDate.of(2025, 6, 9), 20 + id)), 0, id, 0, 0, false, true));
+        }
+
+        Stats stats = stats(reads, List.of(manga(1, true, 0, null)));
+
+        assertEquals(Map.of(LocalDate.of(2025, 6, 9), 3),
+                stats.years().getFirst().days());
+        assertEquals(0, stats.reading().secondsByDay().size());
+    }
+
+    @Test
     void readingLogIsSummedByDay() {
         ReadingLog log = new ReadingLog(dataDir.toString(), JSON);
         Instant now = Instant.now();
-        log.add(new ReadingLog.Entry(now, 1, 2, 60, 5, false));
-        log.add(new ReadingLog.Entry(now, 1, 2, 30, 4, true));
+        log.add(new ReadingLog.Entry(now, 1, 2, 60, 5, false, false));
+        log.add(new ReadingLog.Entry(now, 1, 2, 30, 4, true, null));
 
         Stats.Reading reading = stats(List.of(), List.of()).reading();
 

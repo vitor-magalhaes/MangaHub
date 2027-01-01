@@ -64,9 +64,22 @@ public class ChapterService {
                 next);
     }
 
-    public void saveProgress(int chapterId, ProgressRequest progress) {
+    // Devolve false quando o computador já ia mais à frente do que o telemóvel
+    public boolean saveProgress(int chapterId, ProgressRequest progress) {
+
+        if (progress.at() != null) {
+            JsonNode current = client.getChapterProgress(chapterId);
+            boolean ahead = current.path("isRead").asBoolean(false)
+                    || (!progress.read()
+                            && current.path("lastPageRead").asInt(0) > progress.page());
+            if (ahead) {
+                return false;
+            }
+        }
+
         client.updateChapterProgress(
                 chapterId, progress.page(), progress.read());
+        return true;
     }
 
     public ResponseEntity<byte[]> getPage(int mangaId, int order, int page) {

@@ -45,7 +45,20 @@ public class ChapterController {
             @PathVariable int id,
             @Valid @RequestBody ProgressRequest progress) {
 
-        chapterService.saveProgress(id, progress);
+        boolean saved = chapterService.saveProgress(id, progress);
+
+        // O Suwayomi só sabe a hora a que recebe o progresso; a hora a que o
+        // capítulo foi mesmo lido fica connosco
+        if (saved && progress.read() && progress.at() != null) {
+            readingLog.add(new ReadingLog.Entry(
+                    pastOrNow(progress.at()), 0, id, 0, 0, false, true));
+        }
+    }
+
+    // O relógio do telemóvel pode estar adiantado
+    private static Instant pastOrNow(Instant at) {
+        Instant now = Instant.now();
+        return at == null || at.isAfter(now) ? now : at;
     }
 
     @PostMapping("/chapters/{id}/reading")
@@ -54,9 +67,9 @@ public class ChapterController {
             @PathVariable int id,
             @Valid @RequestBody ReadingRequest reading) {
 
-        readingLog.add(new ReadingLog.Entry(
-                Instant.now(), reading.mangaId(), id,
-                reading.seconds(), reading.pages(), reading.reread()));
+        readingLog.addOnce(new ReadingLog.Entry(
+                pastOrNow(reading.at()), reading.mangaId(), id,
+                reading.seconds(), reading.pages(), reading.reread(), false));
     }
 
     @GetMapping("/manga/{mangaId}/chapters/{order}/pages/{page}")

@@ -435,6 +435,7 @@ public class SuwayomiClient {
             query GetReadChapters {
                 chapters(condition: { isRead: true }) {
                     nodes {
+                        id
                         mangaId
                         lastReadAt
                     }
@@ -470,6 +471,65 @@ public class SuwayomiClient {
             """;
 
         return execute(query, Map.of()).path("mangas").path("nodes");
+    }
+
+    // 17. Dados para o telemóvel guardar capítulos
+    public JsonNode getLibraryWithChapters() {
+
+        String query = """
+            query GetLibraryWithChapters {
+                mangas(condition: { inLibrary: true }) {
+                    nodes {
+                        id
+                        title
+                        author
+                        artist
+                        description
+                        genre
+                        status
+                        thumbnailUrl
+                        inLibrary
+                        meta {
+                            key
+                            value
+                        }
+                        source {
+                            displayName
+                        }
+                        chapters {
+                            nodes {
+                                id
+                                name
+                                chapterNumber
+                                sourceOrder
+                                scanlator
+                                uploadDate
+                                isRead
+                                isDownloaded
+                                lastPageRead
+                                lastReadAt
+                            }
+                        }
+                    }
+                }
+            }
+            """;
+
+        return execute(query, Map.of()).path("mangas").path("nodes");
+    }
+
+    public JsonNode getChapterProgress(int chapterId) {
+
+        String query = """
+            query GetChapterProgress($id: Int!) {
+                chapter(id: $id) {
+                    isRead
+                    lastPageRead
+                }
+            }
+            """;
+
+        return execute(query, Map.of("id", chapterId)).path("chapter");
     }
 
     public JsonNode getUpdateStatus() {

@@ -66,10 +66,20 @@ public class StatsService {
 
     public Stats getStats() {
 
+        // Para o que foi lido sem o computador, vale a hora do telemóvel
+        List<ReadingLog.Entry> log = readingLog.getAll();
+        Map<Integer, Long> finishedAt = new HashMap<>();
+        for (ReadingLog.Entry entry : log) {
+            if (entry.isFinish()) {
+                finishedAt.put(entry.chapterId(), entry.at().getEpochSecond());
+            }
+        }
+
         List<Read> reads = new ArrayList<>();
         for (JsonNode chapter : client.getReadChapters()) {
             reads.add(new Read(chapter.path("mangaId").asInt(),
-                    chapter.path("lastReadAt").asLong(0)));
+                    finishedAt.getOrDefault(chapter.path("id").asInt(),
+                            chapter.path("lastReadAt").asLong(0))));
         }
 
         Map<Integer, Integer> readsByManga = new HashMap<>();
@@ -96,7 +106,7 @@ public class StatsService {
                 sources(readsByManga, mangas),
                 scores(mangas),
                 forgotten(reads, mangas),
-                reading());
+                reading(log));
     }
 
     private static Manga toManga(JsonNode node) {
@@ -329,14 +339,17 @@ public class StatsService {
                 .toList();
     }
 
-    private Stats.Reading reading() {
+    private Stats.Reading reading(List<ReadingLog.Entry> log) {
 
         TreeMap<LocalDate, Long> byDay = new TreeMap<>();
         long seconds = 0;
         long pages = 0;
         int rereads = 0;
 
-        for (ReadingLog.Entry entry : readingLog.getAll()) {
+        for (ReadingLog.Entry entry : log) {
+            if (entry.isFinish()) {
+                continue;
+            }
             byDay.merge(entry.at().atZone(zone).toLocalDate(),
                     (long) entry.seconds(), Long::sum);
             seconds += entry.seconds();
