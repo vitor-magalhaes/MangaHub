@@ -1,6 +1,14 @@
+import { isAndroidApp, sendNative } from './androidApp';
+
+function send(path, options) {
+  return isAndroidApp && options?.method
+    ? sendNative(options.method, path, options.body)
+    : fetch(path, options);
+}
+
 // Todos os pedidos passam pelo nosso backend
 async function request(path, options) {
-  const response = await fetch(path, options).catch(() => {
+  const response = await send(path, options).catch(() => {
     throw new Error(
       'Não foi possível falar com o MangaHub. Confirma que está aberto no computador.'
     );
@@ -30,6 +38,14 @@ async function getJson(path) {
   return response.json();
 }
 
+function postJson(path, body) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 function putJson(path, body) {
   // Uma gravação de cada vez, para chegarem ao backend pela ordem certa
   const save = pendingSave.then(() =>
@@ -55,11 +71,33 @@ export function getAccess() {
 }
 
 export function login(password) {
-  return request('/api/access/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password }),
-  });
+  return postJson('/api/access/login', { password });
+}
+
+// Estes quatro pedidos são respondidos pela própria app Android
+export function getAppState() {
+  return getJson('/app/estado');
+}
+
+export function connectToComputer(address, password) {
+  return postJson('/app/ligar', { address, password });
+}
+
+export function saveAppLimit(megabytes) {
+  return postJson('/app/limite', { megabytes });
+}
+
+export function startAppSync() {
+  return postJson('/app/sincronizar', {});
+}
+
+export async function hasAndroidApp() {
+  const response = await fetch('/MangaHub.apk', { method: 'HEAD' });
+  return response.ok;
+}
+
+export function getPhoneSync() {
+  return getJson('/api/phone/sync');
 }
 
 export function getPhone() {

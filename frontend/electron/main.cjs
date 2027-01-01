@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, nativeTheme, shell } = require('electron');
+const { app, BrowserWindow, dialog, Menu, nativeTheme, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
@@ -13,10 +13,12 @@ const BACKEND_JAR = path.join(
   ROOT,
   'mangahub-backend/target/mangahub-backend-0.0.1-SNAPSHOT.jar'
 );
-const DIST = path.join(ROOT, 'frontend/dist');
+// A interface e, se já tiver sido compilada, a app Android
+const STATIC_DIRS = ['frontend/dist', 'android/dist'];
 
 const START_TIMEOUT = 60_000;
 const STOP_TIMEOUT = 20_000;
+const PHONE_POLL = 3000;
 
 let mainWindow = null;
 let backend = null;
@@ -41,7 +43,9 @@ function startBackend() {
       '-jar',
       BACKEND_JAR,
       '--mangahub.exit-with-parent=true',
-      `--spring.web.resources.static-locations=file:${DIST.replaceAll('\\', '/')}/`,
+      `--spring.web.resources.static-locations=${STATIC_DIRS.map(
+        (dir) => `file:${path.join(ROOT, dir).replaceAll('\\', '/')}/`
+      ).join(',')}`,
     ],
     { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true }
   );
@@ -67,6 +71,45 @@ async function waitForBackend() {
   return false;
 }
 
+// Capítulos que o telemóvel já guardou, ou null se não estiver a guardar
+async function getPhoneSync() {
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/phone/sync`, {
+      signal: AbortSignal.timeout(1000),
+    });
+    const sync = await response.json();
+    return sync.syncing ? sync : null;
+  } catch {
+    return null;
+  }
+}
+
+// Devolve true quando a janela pode fechar
+async function confirmClose() {
+  const sync = await getPhoneSync();
+  if (!sync || !mainWindow) return true;
+
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    title: 'MangaHub',
+    message: 'O telemóvel ainda está a guardar capítulos',
+    detail:
+      `Já guardou ${sync.saved}. Se esperares, o MangaHub fecha sozinho ` +
+      'assim que acabar.',
+    buttons: ['Fechar quando acabar', 'Fechar já', 'Cancelar'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  });
+
+  if (response === 2) return false;
+  if (response === 0) {
+    mainWindow?.minimize();
+    while (await getPhoneSync()) await wait(PHONE_POLL);
+  }
+  return true;
+}
+
 async function stopBackend() {
   if (!backend) return;
 
@@ -88,6 +131,19 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
     },
+  });
+
+  let closing = false;
+  mainWindow.on('close', (event) => {
+    // Um backend que já estava aberto continua ligado depois de fechar
+    if (!backend || closing) return;
+
+    event.preventDefault();
+    closing = true;
+    confirmClose().then((confirmed) => {
+      if (confirmed) mainWindow?.destroy();
+      else closing = false;
+    });
   });
 
   mainWindow.on('closed', () => {

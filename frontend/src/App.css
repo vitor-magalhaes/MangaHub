@@ -1134,6 +1134,7 @@ select.field {
 }
 
 .phone-ready h4 {
+  margin-top: 28px;
   color: var(--paper);
 }
 
@@ -1159,6 +1160,73 @@ select.field {
 
 .login-form input.field {
   width: 100%;
+}
+
+.phone-setup ol {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 24px;
+  padding-left: 20px;
+}
+
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* App Android */
+.offline-notice {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.saved {
+  display: grid;
+  gap: 32px;
+  max-width: 60ch;
+  color: var(--muted);
+}
+
+.saved section {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.saved h3 {
+  color: var(--paper);
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.saved h4 {
+  color: var(--paper);
+}
+
+.saved-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.saved-bar div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.saved summary {
+  padding: 10px 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Ecrãs de telemóvel: o menu passa para baixo, ao alcance do polegar */

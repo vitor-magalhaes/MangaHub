@@ -1,0 +1,81 @@
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+// Interface compilada com "npx vite build" em frontend/. Outra pasta: -PwebDir=caminho
+def webDir = file(providers.gradleProperty('webDir')
+        .getOrElse("$rootDir/../frontend/dist"))
+
+android {
+    namespace = 'pt.mangahub.app'
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId = 'pt.mangahub.app'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    buildTypes {
+        release {
+            // Uso pessoal: a chave deste computador chega, mas as
+            // atualizações têm de ser compiladas sempre com a mesma
+            signingConfig = signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+abstract class CopyWeb extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getWeb()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void copy() {
+        files.sync {
+            from web
+            into output.dir('www')
+        }
+    }
+}
+
+def copyWeb = tasks.register('copyWeb', CopyWeb) {
+    web = webDir
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyWeb) { it.output }
+    }
+}
+
+// O backend oferece ao telemóvel o ficheiro que estiver em android/dist
+def copyApk = tasks.register('copyApk', Copy) {
+    from layout.buildDirectory.file('outputs/apk/release/app-release.apk')
+    into "$rootDir/dist"
+    rename { 'MangaHub.apk' }
+}
+
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    finalizedBy copyApk
+}

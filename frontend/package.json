@@ -8,6 +8,7 @@
     "start": "vite build && node electron/build-backend.cjs && electron .",
     "dev": "vite",
     "build": "vite build",
+    "android": "vite build && cd ../android && .\\gradlew.bat assembleRelease",
     "lint": "eslint .",
     "preview": "vite preview",
     "electron:dev": "electron . --dev"

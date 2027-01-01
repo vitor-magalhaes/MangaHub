@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { disablePhone, getPhone, setPhonePassword } from './api';
+import {
+  disablePhone,
+  getPhone,
+  getPhoneSync,
+  setPhonePassword,
+} from './api';
+import { formatBytes, formatChapters, formatDateTime } from './format';
 import { useLoad } from './useLoad';
 
 const MIN_LENGTH = 6;
@@ -65,6 +71,7 @@ function PasswordForm({ label, onSave }) {
 
 function PhonePage() {
   const initial = useLoad(getPhone);
+  const sync = useLoad(getPhoneSync).data;
   const [changed, setChanged] = useState(null);
   const [error, setError] = useState('');
   const phone = changed ?? initial.data;
@@ -109,7 +116,7 @@ function PhonePage() {
 
       {phone?.enabled && phone.url && (
         <div className="phone-ready">
-          <QrCode text={phone.url} />
+          <QrCode text={`${phone.url}/#/telemovel`} />
           <div>
             <h3>Aponta a câmara para o código</h3>
             <p>
@@ -119,11 +126,21 @@ function PhonePage() {
             <ul>
               <li>O telemóvel tem de estar no Wi-Fi de casa.</li>
               <li>O MangaHub tem de estar aberto no computador.</li>
-              <li>
-                Para ficar com um ícone, escolhe «Adicionar ao ecrã
-                principal» no menu do navegador.
-              </li>
             </ul>
+
+            <h4>Ler com o computador desligado</h4>
+            <p>
+              Num Android, o mesmo código leva à instalação da app. Ela guarda
+              os próximos capítulos de cada manga enquanto o MangaHub está
+              aberto aqui.
+            </p>
+            {sync?.at && (
+              <p>
+                No telemóvel: <strong>{formatChapters(sync.saved)}</strong>{' '}
+                ({formatBytes(sync.bytes)}), {formatDateTime(sync.at)}
+                {sync.syncing && ', ainda a guardar'}
+              </p>
+            )}
 
             <h4>Mudar a palavra-passe</h4>
             <p>Os aparelhos que já entraram têm de iniciar sessão outra vez.</p>

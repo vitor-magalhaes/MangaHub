@@ -1,12 +1,16 @@
-import { use, useEffect, useState } from 'react';
+import { Fragment, use, useEffect, useState } from 'react';
 import { AccessContext } from './access';
 import AccessGate from './AccessGate';
+import { isAndroidApp } from './androidApp';
+import AppGate from './AppGate';
 import ExplorePage from './ExplorePage';
 import HistoryPage from './HistoryPage';
 import LibraryPage from './LibraryPage';
 import MangaPage from './MangaPage';
+import InstallPage from './InstallPage';
 import PhonePage from './PhonePage';
 import ReaderPage from './ReaderPage';
+import SavedPage from './SavedPage';
 import StatsPage from './StatsPage';
 import UpdatesPage from './UpdatesPage';
 import SuwayomiGate from './SuwayomiGate';
@@ -28,9 +32,8 @@ const MENU = [
   { hash: '#/estatisticas', label: 'Estatísticas', Icon: StatsIcon },
   {
     hash: '#/telemovel',
-    label: 'Telemóvel',
+    label: isAndroidApp ? 'Guardados' : 'Telemóvel',
     Icon: PhoneIcon,
-    onlyLocal: true,
   },
 ];
 
@@ -64,9 +67,25 @@ function nextLocation(previous, hash) {
   };
 }
 
+// A mesma entrada do menu serve três situações diferentes
+function DevicePage() {
+  const { local, app } = use(AccessContext);
+  if (app) return <SavedPage />;
+  return local ? <PhonePage /> : <InstallPage />;
+}
+
+function OfflineNotice() {
+  return (
+    <p className="offline-notice" role="status">
+      Sem ligação ao computador. Estás a ver os capítulos guardados no
+      telemóvel.
+    </p>
+  );
+}
+
 function Main() {
-  const { local } = use(AccessContext);
-  const menu = MENU.filter((item) => local || !item.onlyLocal);
+  const { app } = use(AccessContext);
+  const offline = Boolean(app) && !app.online;
   const [{ mangaId, chapterId, list }, setLocation] = useState(() =>
     nextLocation({ list: HOME }, window.location.hash)
   );
@@ -99,7 +118,7 @@ function Main() {
         </h1>
 
         <nav aria-label="Menu principal">
-          {menu.map(({ hash, label, Icon }) => (
+          {MENU.map(({ hash, label, Icon }) => (
             <a
               key={hash}
               href={hash}
@@ -114,31 +133,38 @@ function Main() {
       </aside>
 
       <main className="main-content" hidden={Boolean(chapterId)}>
-        {/* Fica sempre montada para não perder os resultados da pesquisa */}
-        <div hidden={page !== '#/explorar'}>
-          <ExplorePage />
-        </div>
+        {offline && page !== '#/telemovel' && <OfflineNotice />}
 
-        {page === '#/biblioteca' && <LibraryPage />}
-        {page === '#/atualizacoes' && <UpdatesPage />}
-        {page === '#/historico' && <HistoryPage />}
-        {page === '#/estatisticas' && <StatsPage />}
-        {page === '#/telemovel' && local && <PhonePage />}
-        {mangaId && (
-          <MangaPage key={mangaId} id={mangaId} backHref={list} />
-        )}
+        {/* Ao perder ou recuperar a ligação, as páginas voltam a carregar */}
+        <Fragment key={offline ? 'offline' : 'online'}>
+          {/* Fica sempre montada para não perder os resultados da pesquisa */}
+          <div hidden={page !== '#/explorar'}>
+            <ExplorePage />
+          </div>
+
+          {page === '#/biblioteca' && <LibraryPage />}
+          {page === '#/atualizacoes' && <UpdatesPage />}
+          {page === '#/historico' && <HistoryPage />}
+          {page === '#/estatisticas' && <StatsPage />}
+          {page === '#/telemovel' && <DevicePage />}
+          {mangaId && (
+            <MangaPage key={mangaId} id={mangaId} backHref={list} />
+          )}
+        </Fragment>
       </main>
     </div>
   );
 }
 
 function App() {
+  const Gate = isAndroidApp ? AppGate : AccessGate;
+
   return (
-    <AccessGate>
+    <Gate>
       <SuwayomiGate>
         <Main />
       </SuwayomiGate>
-    </AccessGate>
+    </Gate>
   );
 }
 
