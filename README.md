@@ -28,6 +28,7 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 - **Histórico** de leitura, agrupado por dia e por manga.
 - **Estatísticas** com calendário de atividade, hábitos, géneros, scores, tempo de leitura, mangas esquecidos e o resumo de cada ano.
 - **No telemóvel, em casa:** lê um código QR, escreve a palavra-passe e continua a leitura onde ficaste no computador.
+- **App Android para ler com o computador desligado.** Guarda os próximos capítulos de cada manga, até ao espaço que escolheres, e depois envia ao computador o que leste.
 
 | Página do manga | Leitor |
 |---|---|
@@ -53,6 +54,7 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 flowchart LR
     E["Electron<br/>janela da app"] --> R["React<br/>interface"]
     T["Telemóvel<br/>na rede de casa"] -->|"palavra-passe"| B
+    A["App Android<br/>capítulos guardados"] -->|"palavra-passe"| B
     R -->|"/api"| B["Spring Boot<br/>backend"]
     B -->|GraphQL| S["Suwayomi<br/>extensões"]
     S --> F["Fontes de manga"]
@@ -66,6 +68,7 @@ Algumas decisões do projeto:
 - **Nenhum processo fica esquecido.** Cada processo vigia quem o abriu e termina de forma limpa quando esse fecha, mesmo depois de uma falha. Assim a base de dados da biblioteca não é interrompida a meio.
 - **As estatísticas não enganam.** Os capítulos marcados como lidos em bloco contam para os totais, mas não para a atividade nem para os hábitos.
 - **O acesso pela rede é fechado por omissão.** Só funciona depois de escolheres uma palavra-passe no computador, e só para aparelhos da rede de casa.
+- **No telemóvel, o progresso nunca recua.** O que for lido sem ligação fica em fila com a hora certa. Se no computador já ias mais à frente, vale o do computador.
 - **Um Suwayomi já aberto é respeitado.** O MangaHub usa-o, mas não o fecha.
 
 ## Instalação
@@ -82,6 +85,16 @@ Depois, faz duplo clique em `MangaHub.cmd`. Na primeira vez demora mais, porque 
 
 Para mudar a pasta do Suwayomi ou as extensões que aparecem na pesquisa, edita [`application.properties`](mangahub-backend/src/main/resources/application.properties).
 
+### App Android
+
+Precisas do SDK do Android (vem com o [Android Studio](https://developer.android.com/studio)), com a variável `ANDROID_HOME` ou o ficheiro `android/local.properties` a indicar a pasta.
+
+1. Em `frontend`, corre `npm run android`. O MangaHub passa a oferecer a app ao telemóvel.
+2. No MangaHub do computador, abre **Telemóvel** e lê o código QR com um Android de versão 8 ou mais recente.
+3. Instala a app, volta ao navegador e toca em **Ligar a app**.
+
+A app guarda capítulos no Wi-Fi, com o MangaHub aberto no computador. Os lidos são apagados, e os que ficam 7 dias por ler também.
+
 ## Desenvolvimento
 
 | Comando | Pasta | Para que serve |
@@ -89,13 +102,11 @@ Para mudar a pasta do Suwayomi ou as extensões que aparecem na pesquisa, edita 
 | `npm start` | `frontend` | Compila e abre a app completa |
 | `npm run dev` | `frontend` | Interface com recarregamento automático (requer o backend aberto) |
 | `npm run electron:dev` | `frontend` | Janela da app ligada ao servidor de desenvolvimento |
+| `npm run android` | `frontend` | Compila a app Android para `android/dist` |
 | `npm run lint` | `frontend` | Verifica o código da interface |
 | `.\mvnw spring-boot:run` | `mangahub-backend` | Só o backend, na porta 8081 |
 | `.\mvnw test` | `mangahub-backend` | Testes do backend, com um Suwayomi simulado |
-
-## Próximos passos
-
-- [ ] Capítulos guardados no telemóvel para ler com o computador desligado
+| `.\gradlew testDebugUnitTest` | `android` | Testes da app Android |
 
 ## Aviso
 
