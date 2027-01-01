@@ -26,6 +26,8 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 - **Leitor vertical** que guarda a página onde ficaste e marca os capítulos como lidos.
 - **Score de 1 a 10** para cada manga.
 - **Histórico** de leitura, agrupado por dia e por manga.
+- **Estatísticas** com calendário de atividade, hábitos, géneros, scores, tempo de leitura, mangas esquecidos e o resumo de cada ano.
+- **No telemóvel, em casa:** lê um código QR, escreve a palavra-passe e continua a leitura onde ficaste no computador.
 
 | Página do manga | Leitor |
 |---|---|
@@ -35,13 +37,22 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 |---|
 | ![Página de atualizações](docs/atualizacoes.png) |
 
-<sub>Os mangas das imagens são inventados e foram desenhados para esta demonstração.</sub>
+| Estatísticas |
+|---|
+| ![Página de estatísticas](docs/estatisticas.png) |
+
+| No telemóvel |
+|---|
+| ![MangaHub no telemóvel](docs/telemovel.png) |
+
+<sub>Os mangas e os números das imagens são inventados para esta demonstração.</sub>
 
 ## Como funciona
 
 ```mermaid
 flowchart LR
     E["Electron<br/>janela da app"] --> R["React<br/>interface"]
+    T["Telemóvel<br/>na rede de casa"] -->|"palavra-passe"| B
     R -->|"/api"| B["Spring Boot<br/>backend"]
     B -->|GraphQL| S["Suwayomi<br/>extensões"]
     S --> F["Fontes de manga"]
@@ -53,6 +64,8 @@ Algumas decisões do projeto:
 
 - **O Suwayomi é só uma ponte.** A interface nunca fala com ele, nem para ir buscar capas ou páginas. O backend converte tudo para um formato próprio, por isso o motor pode mudar sem tocar na interface.
 - **Nenhum processo fica esquecido.** Cada processo vigia quem o abriu e termina de forma limpa quando esse fecha, mesmo depois de uma falha. Assim a base de dados da biblioteca não é interrompida a meio.
+- **As estatísticas não enganam.** Os capítulos marcados como lidos em bloco contam para os totais, mas não para a atividade nem para os hábitos.
+- **O acesso pela rede é fechado por omissão.** Só funciona depois de escolheres uma palavra-passe no computador, e só para aparelhos da rede de casa.
 - **Um Suwayomi já aberto é respeitado.** O MangaHub usa-o, mas não o fecha.
 
 ## Instalação
@@ -82,8 +95,6 @@ Para mudar a pasta do Suwayomi ou as extensões que aparecem na pesquisa, edita 
 
 ## Próximos passos
 
-- [ ] Estatísticas de leitura
-- [ ] Versão para telemóvel na rede de casa
 - [ ] Capítulos guardados no telemóvel para ler com o computador desligado
 
 ## Aviso
