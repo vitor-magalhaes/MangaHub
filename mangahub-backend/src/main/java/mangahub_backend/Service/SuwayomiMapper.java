@@ -11,6 +11,9 @@ import tools.jackson.databind.JsonNode;
 // Conversões comuns aos vários serviços
 final class SuwayomiMapper {
 
+    // O score é guardado nos metadados do manga no Suwayomi
+    static final String SCORE_KEY = "mangahub_score";
+
     private SuwayomiMapper() {
     }
 
@@ -25,6 +28,15 @@ final class SuwayomiMapper {
     static String text(JsonNode node, String field) {
         String value = node.path(field).asString("");
         return value.isBlank() ? null : value;
+    }
+
+    static Integer score(JsonNode manga) {
+        for (JsonNode meta : manga.path("meta")) {
+            if (meta.path("key").asString("").equals(SCORE_KEY)) {
+                return Integer.valueOf(meta.path("value").asString());
+            }
+        }
+        return null;
     }
 
     static ResponseEntity<byte[]> image(ResponseEntity<byte[]> source) {

@@ -428,6 +428,50 @@ public class SuwayomiClient {
         execute(query, Map.of());
     }
 
+    // 16. Dados para as estatísticas
+    public JsonNode getReadChapters() {
+
+        String query = """
+            query GetReadChapters {
+                chapters(condition: { isRead: true }) {
+                    nodes {
+                        mangaId
+                        lastReadAt
+                    }
+                }
+            }
+            """;
+
+        return execute(query, Map.of()).path("chapters").path("nodes");
+    }
+
+    public JsonNode getAllMangas() {
+
+        String query = """
+            query GetAllMangas {
+                mangas {
+                    nodes {
+                        id
+                        title
+                        genre
+                        thumbnailUrl
+                        inLibrary
+                        unreadCount
+                        source {
+                            displayName
+                        }
+                        meta {
+                            key
+                            value
+                        }
+                    }
+                }
+            }
+            """;
+
+        return execute(query, Map.of()).path("mangas").path("nodes");
+    }
+
     public JsonNode getUpdateStatus() {
 
         String query = """

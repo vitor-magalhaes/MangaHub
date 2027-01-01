@@ -1,6 +1,8 @@
 package mangahub_backend.Service;
 
+import static mangahub_backend.Service.SuwayomiMapper.SCORE_KEY;
 import static mangahub_backend.Service.SuwayomiMapper.coverUrl;
+import static mangahub_backend.Service.SuwayomiMapper.score;
 import static mangahub_backend.Service.SuwayomiMapper.text;
 
 import java.text.Collator;
@@ -28,9 +30,6 @@ import tools.jackson.databind.JsonNode;
 // Converte as respostas do Suwayomi para o formato do MangaHub
 @Service
 public class MangaService {
-
-    // O score é guardado nos metadados do manga no Suwayomi
-    private static final String SCORE_KEY = "mangahub_score";
 
     private static final int HISTORY_PAGE_SIZE = 50;
 
@@ -232,14 +231,5 @@ public class MangaService {
                 chapter.path("isDownloaded").asBoolean(false),
                 chapter.path("lastPageRead").asInt(0)
         );
-    }
-
-    private static Integer score(JsonNode manga) {
-        for (JsonNode meta : manga.path("meta")) {
-            if (meta.path("key").asString("").equals(SCORE_KEY)) {
-                return Integer.valueOf(meta.path("value").asString());
-            }
-        }
-        return null;
     }
 }
