@@ -3,38 +3,70 @@ package mangahub_backend.Client;
 
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import mangahub_backend.Exception.SuwayomiException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class SuwayomiClient {
 
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     // Construtor: configura a ligação ao Suwayomi
-    public SuwayomiClient() {
+    public SuwayomiClient(
+            @Value("${suwayomi.base-url}") String baseUrl,
+            ObjectMapper objectMapper) {
+
         this.restClient = RestClient.builder()
-                .baseUrl("http://127.0.0.1:4567")
+                .baseUrl(baseUrl)
                 .build();
+        this.objectMapper = objectMapper;
     }
 
-    // 1. Testar a ligação ao Suwayomi
-    public String testConnection() {
+    // Executa um pedido GraphQL e devolve apenas o conteúdo de "data"
+    private JsonNode execute(String query, Map<String, Object> variables) {
 
-        Map<String, String> body = Map.of(
-                "query", "{ __typename }"
-        );
-
-        return restClient.post()
+        String response = restClient.post()
                 .uri("/api/graphql")
-                .body(body)
+                .body(Map.of("query", query, "variables", variables))
                 .retrieve()
                 .body(String.class);
+
+        JsonNode root = objectMapper.readTree(response == null ? "{}" : response);
+        JsonNode errors = root.path("errors");
+
+        if (!errors.isEmpty() && !isMissingManga(errors.path(0))) {
+            throw new SuwayomiException(readableMessage(errors.path(0)));
+        }
+
+        return root.path("data");
     }
 
-    // 2. Pesquisar mangas numa extensão
-    public String searchManga(String sourceId, String mangaName, int page) {
+    // Um manga inexistente chega como erro de campo nulo, e não como null
+    private static boolean isMissingManga(JsonNode error) {
+        return error.path("path").size() == 1
+                && error.path("path").path(0).asString("").equals("manga")
+                && error.path("message").asString("").contains("non null type");
+    }
+
+    // O Suwayomi junta o stack trace à mensagem; só interessa a primeira linha
+    private static String readableMessage(JsonNode error) {
+        String message = error.path("message").asString("")
+                .lines().findFirst().orElse("")
+                .replaceFirst("^Exception while fetching data \\(.*?\\) : ", "")
+                .strip();
+
+        return message.isEmpty() ? "Erro desconhecido do Suwayomi." : message;
+    }
+
+    // 1. Pesquisar mangas numa extensão
+    public JsonNode searchManga(String sourceId, String mangaName, int page) {
 
         String query = """
             mutation SearchManga(
@@ -67,20 +99,11 @@ public class SuwayomiClient {
                 "page", page
         );
 
-        Map<String, Object> body = Map.of(
-                "query", query,
-                "variables", variables
-        );
-
-        return restClient.post()
-                .uri("/api/graphql")
-                .body(body)
-                .retrieve()
-                .body(String.class);
+        return execute(query, variables).path("fetchSourceManga");
     }
 
-    // 3. Consultar os detalhes de um manga
-    public String getMangaDetails(int mangaId) {
+    // 2. Consultar os detalhes de um manga
+    public JsonNode getMangaDetails(int mangaId) {
 
         String query = """
             query GetMangaDetails($id: Int!) {
@@ -95,6 +118,10 @@ public class SuwayomiClient {
                     thumbnailUrl
                     initialized
                     inLibrary
+                    meta {
+                        key
+                        value
+                    }
                 }
             }
             """;
@@ -103,20 +130,11 @@ public class SuwayomiClient {
                 "id", mangaId
         );
 
-        Map<String, Object> body = Map.of(
-                "query", query,
-                "variables", variables
-        );
-
-        return restClient.post()
-                .uri("/api/graphql")
-                .body(body)
-                .retrieve()
-                .body(String.class);
+        return execute(query, variables).path("manga");
     }
 
-    // 4. Carregar os detalhes de um manga através da extensão
-    public String fetchMangaDetails(int mangaId) {
+    // 3. Carregar os detalhes de um manga através da extensão
+    public void fetchMangaDetails(int mangaId) {
 
         String query = """
             mutation FetchMangaDetails($id: Int!) {
@@ -136,20 +154,11 @@ public class SuwayomiClient {
                 "id", mangaId
         );
 
-        Map<String, Object> body = Map.of(
-                "query", query,
-                "variables", variables
-        );
-
-        return restClient.post()
-                .uri("/api/graphql")
-                .body(body)
-                .retrieve()
-                .body(String.class);
+        execute(query, variables);
     }
 
-    // 5. Consultar os capítulos de um manga
-    public String getMangaChapters(int mangaId) {
+    // 4. Consultar os capítulos de um manga
+    public JsonNode getMangaChapters(int mangaId) {
 
         String query = """
             query GetMangaChapters($id: Int!) {
@@ -163,6 +172,8 @@ public class SuwayomiClient {
                             name
                             chapterNumber
                             sourceOrder
+                            scanlator
+                            uploadDate
                             pageCount
                             isRead
                             isDownloaded
@@ -177,20 +188,11 @@ public class SuwayomiClient {
                 "id", mangaId
         );
 
-        Map<String, Object> body = Map.of(
-                "query", query,
-                "variables", variables
-        );
-
-        return restClient.post()
-                .uri("/api/graphql")
-                .body(body)
-                .retrieve()
-                .body(String.class);
+        return execute(query, variables).path("manga");
     }
 
-    // 6. Carregar ou atualizar os capítulos através da extensão
-    public String fetchMangaChapters(int mangaId) {
+    // 5. Carregar ou atualizar os capítulos através da extensão
+    public void fetchMangaChapters(int mangaId) {
 
         String query = """
             mutation FetchMangaChapters($id: Int!) {
@@ -210,98 +212,239 @@ public class SuwayomiClient {
                 "id", mangaId
         );
 
-        Map<String, Object> body = Map.of(
-                "query", query,
-                "variables", variables
-        );
-
-        return restClient.post()
-                .uri("/api/graphql")
-                .body(body)
-                .retrieve()
-                .body(String.class);
+        execute(query, variables);
     }
 
+    // 6. Obter a capa de um manga
+    public ResponseEntity<byte[]> getMangaCover(int mangaId) {
 
-public String getChapterDetails(int chapterId) {
+        return restClient.get()
+                .uri("/api/v1/manga/{id}/thumbnail", mangaId)
+                .retrieve()
+                .toEntity(byte[].class);
+    }
 
-    String query = """
-        query GetChapterDetails($id: Int!) {
-            chapter(id: $id) {
-                id
-                name
-                chapterNumber
-                pageCount
-                isRead
-                isDownloaded
-                lastPageRead
-                mangaId
-            }
-        }
-        """;
+    // 7. Listar as fontes das extensões instaladas
+    public JsonNode getSources() {
 
-    Map<String, Object> variables = Map.of(
-            "id", chapterId
-    );
-
-    Map<String, Object> body = Map.of(
-            "query", query,
-            "variables", variables
-    );
-
-    return restClient.post()
-            .uri("/api/graphql")
-            .body(body)
-            .retrieve()
-            .body(String.class);
-}
-
-
-public String fetchChapterPages(int chapterId) {
-
-    String query = """
-        mutation FetchChapterPages($chapterId: Int!) {
-            fetchChapterPages(
-                input: {
-                    chapterId: $chapterId
+        String query = """
+            query GetSources {
+                sources {
+                    nodes {
+                        id
+                        name
+                        lang
+                    }
                 }
-            ) {
-                clientMutationId
             }
-        }
-        """;
+            """;
 
-    Map<String, Object> variables = Map.of(
-            "chapterId", chapterId
-    );
+        return execute(query, Map.of()).path("sources").path("nodes");
+    }
 
-    Map<String, Object> body = Map.of(
-            "query", query,
-            "variables", variables
-    );
+    // 8. Listar os mangas da biblioteca
+    public JsonNode getLibrary() {
 
-    return restClient.post()
-            .uri("/api/graphql")
-            .body(body)
-            .retrieve()
-            .body(String.class);
-}
+        String query = """
+            query GetLibrary {
+                mangas(condition: { inLibrary: true }) {
+                    nodes {
+                        id
+                        title
+                        thumbnailUrl
+                        unreadCount
+                        source {
+                            displayName
+                        }
+                    }
+                }
+            }
+            """;
 
-public ResponseEntity<byte[]> getChapterPage(
-        int mangaId,
-        int chapterNumber,
-        int page,
-        String sourceId) {
+        return execute(query, Map.of()).path("mangas").path("nodes");
+    }
 
-    return restClient.get()
-            .uri(uriBuilder -> uriBuilder
-                    .path("/api/v1/manga/{mangaId}/chapter/{chapter}/page/{page}")
-                    .queryParam("sourceId", sourceId)
-                    .build(mangaId, chapterNumber, page))
-            .retrieve()
-            .toEntity(byte[].class);
-}
+    // 9. Listar os capítulos lidos, do mais recente para o mais antigo
+    public JsonNode getHistory(int limit, int offset) {
 
+        String query = """
+            query GetHistory($limit: Int!, $offset: Int!) {
+                chapters(
+                    filter: { lastReadAt: { greaterThan: "0" } }
+                    order: [
+                        { by: LAST_READ_AT, byType: DESC }
+                        { by: ID, byType: DESC }
+                    ]
+                    first: $limit
+                    offset: $offset
+                ) {
+                    pageInfo {
+                        hasNextPage
+                    }
+                    nodes {
+                        id
+                        name
+                        lastReadAt
+                        manga {
+                            id
+                            title
+                            thumbnailUrl
+                        }
+                    }
+                }
+            }
+            """;
 
+        return execute(query, Map.of("limit", limit, "offset", offset))
+                .path("chapters");
+    }
 
+    // 10. Pedir à extensão as páginas de um capítulo
+    public JsonNode fetchChapterPages(int chapterId) {
+
+        String query = """
+            mutation FetchChapterPages($chapterId: Int!) {
+                fetchChapterPages(input: { chapterId: $chapterId }) {
+                    pages
+                    chapter {
+                        name
+                        mangaId
+                        sourceOrder
+                        lastPageRead
+                        isRead
+                        manga {
+                            title
+                        }
+                    }
+                }
+            }
+            """;
+
+        return execute(query, Map.of("chapterId", chapterId))
+                .path("fetchChapterPages");
+    }
+
+    // 11. Obter a imagem de uma página; order é o sourceOrder do capítulo
+    public ResponseEntity<byte[]> getChapterPage(
+            int mangaId, int order, int page) {
+
+        return restClient.get()
+                .uri("/api/v1/manga/{mangaId}/chapter/{order}/page/{page}",
+                        mangaId, order, page)
+                .retrieve()
+                .toEntity(byte[].class);
+    }
+
+    // 12. Guardar o progresso; nunca volta a marcar um capítulo como não lido
+    public void updateChapterProgress(int chapterId, int page, boolean read) {
+
+        String query = """
+            mutation UpdateChapter($id: Int!, $patch: UpdateChapterPatchInput!) {
+                updateChapter(input: { id: $id, patch: $patch }) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        Map<String, Object> patch = read
+                ? Map.of("lastPageRead", page, "isRead", true)
+                : Map.of("lastPageRead", page);
+
+        execute(query, Map.of("id", chapterId, "patch", patch));
+    }
+
+    // 13. Guardar um valor nosso associado a um manga
+    public void setMangaMeta(int mangaId, String key, String value) {
+
+        String query = """
+            mutation SetMangaMeta($meta: MangaMetaTypeInput!) {
+                setMangaMeta(input: { meta: $meta }) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        execute(query, Map.of("meta", Map.of(
+                "mangaId", mangaId, "key", key, "value", value)));
+    }
+
+    public void deleteMangaMeta(int mangaId, String key) {
+
+        String query = """
+            mutation DeleteMangaMeta($id: Int!, $key: String!) {
+                deleteMangaMeta(input: { mangaId: $id, key: $key }) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        execute(query, Map.of("id", mangaId, "key", key));
+    }
+
+    // 14. Listar os capítulos da biblioteca encontrados mais recentemente
+    public JsonNode getRecentChapters(int limit) {
+
+        String query = """
+            query GetRecentChapters($limit: Int!) {
+                chapters(
+                    filter: { inLibrary: { equalTo: true } }
+                    order: [
+                        { by: FETCHED_AT, byType: DESC }
+                        { by: SOURCE_ORDER, byType: DESC }
+                    ]
+                    first: $limit
+                ) {
+                    nodes {
+                        id
+                        name
+                        isRead
+                        fetchedAt
+                        manga {
+                            id
+                            title
+                            thumbnailUrl
+                            inLibraryAt
+                        }
+                    }
+                }
+            }
+            """;
+
+        return execute(query, Map.of("limit", limit))
+                .path("chapters").path("nodes");
+    }
+
+    // 15. Procurar capítulos novos para a biblioteca
+    public void updateLibrary() {
+
+        String query = """
+            mutation UpdateLibrary {
+                updateLibrary(input: {}) {
+                    clientMutationId
+                }
+            }
+            """;
+
+        execute(query, Map.of());
+    }
+
+    public JsonNode getUpdateStatus() {
+
+        String query = """
+            query GetUpdateStatus {
+                libraryUpdateStatus {
+                    jobsInfo {
+                        isRunning
+                        finishedJobs
+                        totalJobs
+                    }
+                }
+                lastUpdateTimestamp {
+                    timestamp
+                }
+            }
+            """;
+
+        return execute(query, Map.of());
+    }
 }
