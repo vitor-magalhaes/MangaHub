@@ -44,9 +44,13 @@ O MangaHub junta a biblioteca, a pesquisa, as atualizações e a leitura numa s�
 |---|
 | ![Página de estatísticas](docs/estatisticas.png) |
 
-| No telemóvel |
+| Cópias de segurança |
 |---|
-| ![MangaHub no telemóvel](docs/telemovel.png) |
+| ![Página de cópias de segurança](docs/copias.png) |
+
+| App Android: biblioteca com o PC desligado, leitor e capítulos guardados |
+|---|
+| ![App Android do MangaHub](docs/telemovel.png) |
 
 <sub>Os mangas e os números das imagens são inventados para esta demonstração.</sub>
 
