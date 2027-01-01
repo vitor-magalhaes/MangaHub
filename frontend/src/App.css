@@ -1,0 +1,162 @@
+
+.app {
+  display: flex;
+  min-height: 100vh;
+  background: #111318;
+  color: #f5f5f5;
+}
+
+.sidebar {
+  width: 240px;
+  padding: 28px 20px;
+  background: #191c24;
+  border-right: 1px solid #2b2e38;
+}
+
+.sidebar h1 {
+  color: #a78bfa;
+  font-size: 26px;
+  margin-bottom: 40px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar button {
+  background: transparent;
+  color: #c7c9d1;
+  border: none;
+  padding: 14px;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sidebar button:hover {
+  background: #292d39;
+  color: white;
+}
+
+.main-content {
+  flex: 1;
+  padding: 32px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.header input {
+  width: 320px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #343846;
+  background: #1c202a;
+  color: white;
+}
+
+.content {
+  margin-top: 48px;
+}
+
+.content h3 {
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+
+.content p {
+  color: #999eac;
+}
+
+
+.search-form {
+  display: flex;
+  gap: 12px;
+}
+
+.search-form input {
+  width: 300px;
+}
+
+.search-form button {
+  padding: 12px 20px;
+  background: #8b5cf6;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+}
+
+.search-form button:hover {
+  background: #7c3aed;
+}
+
+.search-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.manga-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.manga-card {
+  background: #1c202a;
+  border: 1px solid #2b2e38;
+  border-radius: 12px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.manga-cover-placeholder {
+  height: 220px;
+  background: #292d39;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+}
+
+.manga-card h4 {
+  font-size: 14px;
+  margin: 12px 0 4px;
+  line-height: 1.4;
+}
+
+.error-message {
+  color: #fb7185;
+}
+
+.manga-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: #292d39;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.manga-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.manga-card {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.manga-card:hover {
+  transform: translateY(-4px);
+  border-color: #8b5cf6;
+}
